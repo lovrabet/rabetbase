@@ -52,7 +52,7 @@ rabetbase flow runtime-user-search --keyword <text> [--page <n>] [--page-size <n
 - 不输出手机号、访问密钥或无关身份字段。
 - 多个候选时必须由用户确认；不要默认取第一项。
 
-不要用 `role`、`app members-list` 或 `tenant members-list` 的人员结果填写审批 FlowConfig。
+不要用 `role` 或 `app members-list` 的人员结果填写审批 FlowConfig。
 
 ## 查询运行态角色
 

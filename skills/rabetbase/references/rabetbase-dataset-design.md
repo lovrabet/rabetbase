@@ -16,10 +16,8 @@ npx skills add /path/to/rabetbase-cli/skills/rabetbase-dataset-generation -g -y
 4. design-status --checkpoint operation.json：查询同一操作并核对创建集合。
 5. 成功后使用dataset detail/relations/operations回读字段、枚举、主键和关系。
 
-单表与批次使用同一kind=dataset-design/schemaVersion=1/doVersion=v2清单，类型与字段以context为准。已有历史单表任务可通过design-status --operation-id原ID查询，输出dataset_created/createdDataset；新清单返回datasets_created/createdDatasets与createdRelations。
+单表与批次使用同一设计清单（`kind=dataset-design`、`schemaVersion=1`、`doVersion=v2`），类型与字段以 `design-context` 为准。
 
-未确认结果不自动重POST或换ID。checkpoint绑定节点/应用/主体/设计；同步失败通过design-sync-status/retry恢复现有datasetCode，不重新建模。dry-run不提交、不写文件或checkpoint。
+提交结果未确认时，用 checkpoint 查询同一操作；无法用 checkpoint 恢复时，按 `rabetbase-dataset-generation` 的 `references/workflow.md`「按 ID 查询原任务」核实，确认前不得自动重提。
 
-完整生成规则和示例在同版本配套 Skill 的 references/workflow.md；不把页面创建或业务行数据初始化混入数据集保存结果。
-
-PENDING / PROCESSING 都是非终态，继续查询同一操作；不得自动重提。
+`PENDING` 和 `PROCESSING` 都是非终态，继续查询原操作。同步失败时用 `design-sync-status` 和 `design-sync-retry` 恢复已有 datasetCode。dry-run 不提交，也不写文件或 checkpoint。页面创建和业务行数据初始化需单独验收。

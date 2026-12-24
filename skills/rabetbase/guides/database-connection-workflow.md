@@ -1,6 +1,6 @@
 # 数据库连接（db）工作流
 
-前置知识：`auth` 已登录，并已通过 `.rabetbase.json` 或 `--appcode` 提供 **appcode**。详见 [SKILL.md](../SKILL.md)「前置条件」。
+调用数据库服务前先登录。需要应用的命令可通过项目配置、`--app` 或 `--appcode` 选择目标应用。详见 [SKILL.md](../SKILL.md)「前置条件」。
 
 ## 解决什么问题
 
@@ -18,7 +18,7 @@
 ## 前置参数从哪拿
 
 ```text
-appcode     → 配置 / rabetbase app list / --appcode app-xxxx
+appcode     → 项目配置 / --app <name> / --appcode <code>
 dblink id   → rabetbase db list 返回 connections[].id（或工作台「数据库连接」列表上的 id）
 trace/plan  → 见下一节（分析任务专用）
 ```
@@ -36,6 +36,14 @@ trace/plan  → 见下一节（分析任务专用）
 **`db analyze-status`**：必须传 **`--plan <id>`**，值来自上表之一。
 
 **`db analyze-cancel`**：必须显式传入要取消的既有任务 **`--plan <id>`**。优先使用当前正在跟踪的原 `planId`；`latestAnalysisTraceId` 只是连接快照，不得覆盖已知目标。
+
+## 任务上下文
+
+查询单库分析、跨库分析或差异刷新状态，以及取消单库分析时，用 `--plan` 传入原任务返回的标识。分析任务用 `data.planId`，差异刷新用 `data.traceId`。
+
+- 在原项目目录执行。仅沿用提交时显式传入的 `--app`、`--appcode` 和 `--env`，保留原值。使用项目默认配置时不补传这些参数。
+- CLI 自动将选中应用的编码作为请求参数 `appCode` 发送，未选中应用时省略该参数。不要把解析出的编码改写成 `--appcode`。
+- 若参数冲突、配置已变或无法确认原应用和环境，先核实目标，不切换应用试探。
 
 ## 推荐流程（Agent）
 
@@ -63,12 +71,12 @@ trace/plan  → 见下一节（分析任务专用）
   db diff-refresh-start --id <id>
     → 只提交一次，保存 data.traceId
   db diff-refresh-status --id <id> --plan <同一 traceId>
-    → 非终态只重复查询同一 traceId
+    → 运行中执行返回的 data.query.command，只查询同一 traceId
     → SUCCESS 后按原始意图执行 db diff --all（差异表）或 db tables（全部表）
     → FAILED / CANCELLED 停止，不自动重提
 ```
 
-CLI 不再依据 `tableCount` 推断异步刷新是否值得执行。默认通过一次可跟踪的异步任务取得最新差异事实，避免小库、数量未知或服务端实现变化时沿用旧快照。刷新后用 `db diff` 查询差异表；需要查看无差异表或主动重新分析已有表时用 `db tables`。只有用户明确要求跳过时才直接读取现有结果。
+无论 `tableCount` 大小或是否缺失，默认发起一次异步刷新并跟踪到终态。刷新后用 `db diff` 查询差异表；需要查看无差异表或主动重新分析已有表时用 `db tables`。只有用户明确要求跳过时才直接读取现有结果。
 
 差异刷新与 schema 分析是两个独立任务：`diff-refresh-*` 只刷新差异事实，`analyze-*` 才把选中表同步为数据集。两类 traceId 不得混用。
 

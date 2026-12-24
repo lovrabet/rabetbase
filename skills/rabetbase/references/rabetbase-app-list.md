@@ -44,7 +44,7 @@ rabetbase app list --remote
 
 | 字段 | 说明 |
 |------|------|
-| `named` | `true` — 来自 `apps` 中的命名应用；`false` — 仅顶层 `appcode`/`app` 的**旧版单应用**行（`name` 可能为 `null`） |
+| `named` | `true` — 来自 `apps` 中的命名应用；`false` — 仅顶层 `appcode` 的单应用行（`name` 可能为 `null`） |
 | `definedIn` | `global` / `project` / `both`（合并视图下；单边视图下为对应侧） |
 | `isDefault` | 是否为当前解析出的默认应用 |
 | `isCurrent` | 是否为当前激活应用（合并视图） |

@@ -8,20 +8,17 @@
 rabetbase dataset relations --appcode <appCode> --datasetcode <datasetCode> --format compress
 rabetbase page relation-audit --appcode <appCode> --datasetcode <datasetCode> --format compress
 rabetbase page pull --appcode <appCode> --id <pageId> --format json
-rabetbase page push --appcode <appCode> --id <pageId> --dry-run --format compress
 ```
 
-`dataset relations` 是关系事实来源；底层默认读取 D0/DO V2，不需要在主流程显式传版本参数。不要靠页面 schema 反推出关系。展示字段以 `dataset relations` 的 `to.labelField` 为准，关系基数以 `relation.cardinality` 为准。`page relation-audit` 只读输出差异，不修改平台。修改页面前先 `page pull` 建立本地基线，提交前必须先跑 `page push --dry-run`。
+`dataset relations` 是关系事实来源；底层默认读取 D0/DO V2，不需要在主流程显式传版本参数。不要靠页面 schema 反推出关系。展示字段以 `dataset relations` 的 `to.labelField` 为准，关系基数以 `relation.cardinality` 为准。`page relation-audit` 只读输出差异，不修改平台。修改页面前先 `page pull` 建立本地基线。
 
-Agent 不得假设存在自动修复命令，也不得把 audit 结果直接转成平台写入。修复必须走本地 schema 工作流：先 `page pull`，只改审计命中的本地字段节点和对应数据源，再用 `page push --dry-run` 复核差异，最后由明确授权的 `page push` 提交。
+Agent 不得假设存在自动修复命令，也不得把 audit 结果直接转成平台写入。按页面 ID 在原页面编辑器核对并修改受影响的节点，保存后回读。CustomJSX 整页更新使用 `rabetbase-page-generation`。
 
 ## 审计到处理边界
 
 - `relation_options` 通常表示页面绑定与数据集关系匹配，不应作为错误处理。
 - `custom_options` 表示字段或页面当前使用自定义选项，不一定是错误；先确认业务是否期望数据集关联选项。
-- `wrong_label` / `wrong_code` / `wrong_state` / `missing` 只说明审计发现差异，不能直接承诺 `page sync` 自动修复。
-- 若 `dataset relations` 关系事实本身不符合预期，先修正数据集关系并重新审计；若关系事实正确但页面绑定仍不一致，再按本地 schema 工作流或页面同步流程处理。
-- `page sync` 是已有页面同步动作，不是页面 schema 审计结果的通用自动修复器。
+- 若 `dataset relations` 关系事实本身不符合预期，先修正数据集关系并重新审计；若关系事实正确但页面绑定仍不一致，在原页面编辑器修改受影响的字段，再重新审计。
 
 ## relation options 绑定规则
 
@@ -58,7 +55,7 @@ Agent 不得假设存在自动修复命令，也不得把 audit 结果直接转�
 2. 校准 `options.params.code` / `paramsArr[name=code].value`。
 3. 校准 `options.params.label` / `paramsArr[name=label].value`。
 4. 确认字段层 state key 与 `dataSource.id` 一致。
-5. 运行 `page push --dry-run`，确认请求体只包含预期页面。
+5. 在原页面编辑器核对目标和差异，保存后再次运行只读审计。
 
 ## 输出判断
 

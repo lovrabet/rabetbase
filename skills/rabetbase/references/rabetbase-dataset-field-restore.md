@@ -49,11 +49,10 @@ dry-run 输出包含 `operation`、`selector`、`dataset`、`before/after`、`dr
 - 同一 field code 出现多条：视为服务端元数据歧义，命令在写入前中止。
 - 写请求传输结果不确定：CLI 不会再次 POST，而会尝试双回读并返回 `ok=false`；只重新查询列表和详情，不要直接重试。
 - 写后回读失败：保留已提交请求的 backend 上下文并返回 `ok=false`；只重新查询列表和详情，不要直接重试。
-- 恢复成功但页面仍无字段：这是预期边界。单独评估页面状态，确有需要时显式执行 `rabetbase page sync`；字段恢复命令本身不调用页面同步。
+- 恢复成功但页面仍无字段：这是预期边界。用 `page pull` 核对页面字段，已有标准页在原页面编辑器修改。
 
 ## 参考
 
 - [dataset user-deleted-field-list](rabetbase-dataset-user-deleted-field-list.md)
 - [dataset detail](rabetbase-dataset-detail.md)
-- [page sync](rabetbase-page-sync.md)
 - [SKILL.md](../SKILL.md)

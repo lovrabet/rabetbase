@@ -48,14 +48,7 @@
 
 ## 平台配置地址
 
-优先使用相关命令返回的 `data.links`。需要手工拼接时，以当前生效的 `appDomain` 作为 `<appDomain>`，不要硬编码 `app.lovrabet.com`：
-
-| 类型 | 地址 |
-|------|------|
-| HOOK | `<appDomain>/app/{appCode}/data/dataset/{datasetId}#api-list` |
-| ENDPOINT | `<appDomain>/app/{appCode}/data/backend-function` |
-
-其中 `datasetId` 需要通过 `rabetbase dataset detail --code xxx --format json` 获取。
+为 ENDPOINT 或 HOOK 生成源码时，CLI 会根据官方地区路由或企业部署清单，在文件头的 `[平台配置]` 注释中写入工作台或数据集配置链接。缺少页面地址时，生成的文件会省略这行注释。
 
 **平台 URL / OpenAPI `get-driven-data` 与 CLI `data` 的字段对应**（含 `datasetId`、`dbtable`）：见 [`references/rabetbase-dataset-detail.md`](../references/rabetbase-dataset-detail.md)。
 
@@ -196,7 +189,7 @@ rabetbase dataset detail --code <datasetCode> --format compress \
 * 修改前按 [BFF 工作流](bff-creation-workflow.md#3-获取本轮平台基线)取得本轮最新平台基线、保留并合并本地改动，再编辑 `.rabetbase/bff/<appCode>/...`
 * 需要远端最新内容时先 `rabetbase bff pull`
 
-如果 Backend Function 行为与预期不符，或 `push` 显示 `unchanged` 但效果没变，先区分平台保存事实与目标环境的运行事实。平台保存内容未知或出现远端变化证据时，用 `rabetbase bff detail --id <id> --format json` 核对；已有明确保存结果时不反复读取。`detail` 只返回平台保存的源码，不能证明业务环境实际执行了同一版本。独立部署或存在平台到业务环境同步疑点时，按[独立部署指南](independent-deployment.md)定位，运行验证按 [BFF 工作流](bff-creation-workflow.md#9-运行态-smoke按需)执行。
+如果 Backend Function 行为与预期不符，平台保存结果未知或出现远端变化证据时，用 `rabetbase bff detail --id <id> --format json` 核对已保存的源码。已有明确保存结果时不反复读取；需要核对运行结果时按 [BFF 工作流](bff-creation-workflow.md#9-运行态-smoke按需)执行。
 
 需要定位运行时输入、分支或异常时，用只读日志查询缩小范围：
 

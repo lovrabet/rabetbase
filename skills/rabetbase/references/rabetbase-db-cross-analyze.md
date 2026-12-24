@@ -2,33 +2,33 @@
 
 分析同一应用下多个数据库连接之间的 DB_TABLE 逻辑关系。范围是所选连接已有的有效 V2 数据集及分析元数据，先完成各库的单库分析。按连接选择范围，不接受 `--tables`，不扫描业务行数据；缺少可用元数据的连接可能被跳过。
 
-沿用当前平台、应用和连接 ID 编排分析。任务另涉及独立部署的同步、发布或运行验证时，按需读取[独立部署指南](../guides/independent-deployment.md)；该指南不是普通 DB 分析的执行前置。
+沿用当前平台、应用和连接 ID 编排分析。
 
 ## 命令
 
 | 命令 | 输入 | 输出 |
 | --- | --- | --- |
 | `db cross-analyze-start` | `--ids <id1,id2,...>` 必填，至少两个不同的正安全整数；需要应用上下文；支持 `--dry-run` | 预览范围或提交后的 `data.planId` |
-| `db cross-analyze-status` | `--plan <planId>` 必填，不要求应用上下文 | 同一任务的状态、进度和结果 |
+| `db cross-analyze-status` | `--plan <planId>` 必填，使用原任务标识。`--appcode <appCode>` 可选，用于指定提交任务的应用 | 同一任务的状态、进度和结果 |
 | `db cross-analyze-latest` | 需要应用上下文 | `data.appCode` 和 `data.planId`，无任务时为 null |
 
-所有命令需要通过 `rabetbase auth` 登录的 Cookie。应用上下文来自配置、`--app <name>` 或 `--appcode <code>`。具体 flags 与风险等级以 `rabetbase schema` 为准。
+所有命令需要当前配置对应的用户 AccessKey。以下示例使用项目默认应用，查询和回读时沿用原[任务上下文](../guides/database-connection-workflow.md#任务上下文)。具体 flags 与风险等级以 `rabetbase schema` 为准。
 
 ```sh
 # 从当前应用的列表取得真实连接 ID；确认各库单库分析结果
-rabetbase db list --appcode <appCode> --format compress
+rabetbase db list --format compress
 
 # 只读校验连接身份、归属和影响，不创建任务
-rabetbase db cross-analyze-start --ids 10,20 --appcode <appCode> --dry-run --format compress
+rabetbase db cross-analyze-start --ids 10,20 --dry-run --format compress
 
 # 审阅后提交一次，保存 data.planId
-rabetbase db cross-analyze-start --ids 10,20 --appcode <appCode> --format compress
+rabetbase db cross-analyze-start --ids 10,20 --format compress
 
 # 每次只查询一次，持续使用原 planId
 rabetbase db cross-analyze-status --plan <originalPlanId> --format compress
 
 # 标识丢失时取得应用最新候选，再按返回的 planId 查询
-rabetbase db cross-analyze-latest --appcode <appCode> --format compress
+rabetbase db cross-analyze-latest --format compress
 ```
 
 `--ids` 去除首尾空白、去重、升序排序。空项、非十进制整数、非正数、超出 JavaScript 安全整数范围或去重后少于两个 ID 在请求前失败。连接不存在、响应身份不可靠或归属另一应用时阻止提交。预览仅输出连接 ID、库名和类型，不输出账号、主机、密码或连接内部环境标记。
@@ -69,8 +69,8 @@ rabetbase db cross-analyze-latest --appcode <appCode> --format compress
 目标库被跳过或参与信息缺失时，报告覆盖不足或无法确认覆盖，不把任务成功等同于所有所选库分析完成，不自动重新提交。
 
 ```sh
-rabetbase dataset cross-relation-list --from-dblink-id 10 --appcode <appCode> --format compress
-rabetbase dataset cross-relation-list --from-dblink-id 20 --appcode <appCode> --format compress
+rabetbase dataset cross-relation-list --from-dblink-id 10 --format compress
+rabetbase dataset cross-relation-list --from-dblink-id 20 --format compress
 ```
 
 回读使用 [跨库关系命令](rabetbase-dataset-cross-relations.md)，不以 dataset relations 或单库 db diff 代替。任务成功和关系存在不代表跨库 JOIN、字段绑定、页面绑定或跨库事务已验证。

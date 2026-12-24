@@ -1,6 +1,6 @@
 # file upload / query-url
 
-应用文件命令。参数与输出约定和 `lovrabet file` 一致，通过 rabetbase 当前登录态与应用权限执行。
+应用文件命令。参数与输出约定和 `lovrabet file` 一致，通过 rabetbase 当前用户 AK 与应用权限执行。
 
 ## 上传文件
 
@@ -27,7 +27,7 @@ rabetbase file query-url --filepath '20260717/hash-evidence.png' --long-term --a
 
 - 可保存文件引用时保存 `filePath`，访问时再获取短效 URL。
 - 只有 Markdown、HTML 或富文本等 URL-only 内容才使用 `--long-term`。
-- 使用 rabetbase 当前登录态上传应用文件；不要改用 `lovrabet file upload`，避免混用两套应用权限。
+- 使用 rabetbase 当前用户 AK 上传应用文件；不要改用 `lovrabet file upload`，避免混用两套应用权限。
 
 ## 参考
 

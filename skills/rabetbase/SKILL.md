@@ -1,7 +1,7 @@
 ---
 name: rabetbase
-version: 2.6.1
-description: "Use for Lovrabet development work through the rabetbase CLI: create or bind projects (including creating an AppCode project in the current folder), pull Dataset/API facts and maintain SDK clients, or manage datasets, Instant API access policies, database connections, pages, host frontend integration, frontend subapp resources, SQL, Backend Functions, application metrics, approval flows and workflows, menus, notifications, knowledge bases and kb search, Agent Context Rules, roles, files, OCR, deployment metadata, platform issues, and 钉钉沙箱账号绑定. Trigger when the user mentions rabetbase, Lovrabet development, AppCode, Dataset, Instant API allow/deny/route policy, project creation, api pull/codegen, dblink, page, host frontend integration, subapp resource versions, SQL, BFF, creating or designing an approval flow, workflow, business process, or multi-step approval, menu, notification, knowledge base, kb search, Agent Context Rules, RULES.md, DATABASE.md, rule list/get/set, role, file/OCR, or related workflows."
+version: 3.1.0
+description: "从 Excel 建表或导入时，首句直接说要核对的业务内容，全程不报工具名、命令、地址或内部编号。Use for Lovrabet development with rabetbase CLI to create or bind projects (including an AppCode project in the current folder), develop Java 扩展服务 (Java Extension Service, Extension JAR), pull Dataset/API facts, maintain SDK clients, or manage datasets, Instant API access policies, database connections, pages, frontend subapp resources, SQL, Backend Functions, application metrics, approval flows, menus, notifications, knowledge bases, roles, files, OCR, platform issues, and 钉钉沙箱账号绑定. Trigger when the user mentions rabetbase, Lovrabet development, AppCode, Dataset, Instant API allow/deny/route policy, project creation, api pull/codegen, dblink, page, host frontend integration, subapp resource versions, SQL, BFF, creating or designing an approval flow, workflow, business process, or multi-step approval, menu, notification, knowledge base, kb search, Agent Context Rules, RULES.md, DATABASE.md, rule list/get/set, role, file/OCR, or related workflows."
 metadata:
   requires:
     bins: ["rabetbase"]
@@ -14,7 +14,7 @@ metadata:
 > **前置条件：** 使用任何 API 命令前，需完成认证和配置（见下方）。
 > **资料使用：** 先从意图索引定位能力，只读取当前任务直接相关的 reference。写操作、覆盖/恢复、复杂输出解析或命令契约不明确时，执行前读取对应 reference；简单只读操作可依据已确认的 CLI schema 直接完成。
 > **命名约定：** 统一使用 `rabetbase <service> <command> [flags]` 格式。
-> **输出格式：** AI Agent 需要结构化输出时，**优先 `--format compress`**（与 `json` 相同信封，单行紧凑、省 token）；需要人类可读缩进时用 **`--format json`**。可在 **`json` / `compress`** 上叠加 **`--jq '<expr>'`**（对最终打印的整条 JSON 做 jq；二进制查找顺序为 **`JQ_PATH` → CLI 内置 sidecar jq → `PATH` 上的 jq**，通常无需单独安装系统 jq）。不确定当前 CLI 有哪些子命令或 flags 时，先跑 **`rabetbase schema`**（与 `--help` 同源的机器可读契约，无需登录）。
+> **按需取数**：已知目标时可按标识筛选。判断业务含义或影响范围时，先核对相关定义、约束和依赖，再精简输出。结构化查询优先 `--format compress`，见[研发查询与输出筛选](guides/output-filtering.md)。查命令用子命令 `--help` 或 `rabetbase schema`。
 
 ## AI First 执行原则
 
@@ -28,14 +28,14 @@ Agent 负责把已授权的目标推进到可验证的结果：主动获取事�
 
 ## 前置条件
 
-1. **连接配置与认证分离**：首次使用先执行 `rabetbase config init`。交互模式选择当前已开放国家/地区；非交互模式显式传 `--region`，未传时使用默认节点。企业独立部署优先导入 `lovrabet-routing/v1` 清单，也兼容旧扁平 Domain 文件和对应 `--*-domain` flags。`config init` 默认重建当前项目节点/Domain 配置，显式 `--global` 时写全局；保留 Cookie、AccessKey、format、locale 和应用绑定，但不登录、不绑定项目，随后再执行 `rabetbase auth login`
+1. **连接配置与认证分离**：业务命令直接使用当前项目和所选应用的有效配置。例如 `dataset design-start`、`dataset design-status` 自动使用 Studio 基址。仅在需要初始化或更改连接配置时执行 `rabetbase config init`。默认地址由地区和环境决定；已有服务地址清单时用 `--domain-config <file>` 一次导入 `lovrabet-routing/v1` 清单。`config init` 默认重建当前项目节点/Domain 配置，显式 `--global` 时写全局；保留用户 AK、风险上限和应用绑定，连接、页面与 CDN 地址统一写入同作用域的 `.rabetbase.json`。命令成功且仅有旧配置迁移或无关配置警告时，可继续已授权任务，不把迁移追加为前置条件；命令因连接配置失败时，按实际错误处理，详见[旧连接配置的一次性迁移](references/rabetbase-config.md#旧连接配置的一次性迁移)。`project create` 只读复制父配置到新子工程，无需迁移父文件。用 `rabetbase auth info` 只读核验当前身份。首次登录由用户在终端执行 `rabetbase auth login`，在项目外保存时显式加 `--global`。仅配置 Cookie 的项目须补配 AK。子应用页面使用浏览器 Cookie
 2. **AppCode**：确保 `.rabetbase.json` 中设置了 `apps`（单应用自动选中；多应用再配 `defaultApp`），或兼容读取的顶层 `appcode`，或通过 `--appcode <code>` / `--app <name>` 传入。`.lovrabet.json` 属于 Lovrabet 运行态 CLI；Rabetbase 不读取也不修改它，两份配置可在同一项目共存
-3. **配置文件**：`rabetbase config init` 默认写当前项目 `.rabetbase.json`，显式 `--global` 时写 `~/.rabetbase.json`；默认节点不落冗余 `region`。官方节点模式清理显式和遗留 Domain，独立部署模式清理旧 `region`/Domain 后写入路由配置。完整字段说明见 [`.rabetbase.json` 配置参考](references/rabetbase-config.md)。当前目录应用绑定使用下方 `workspace init`
+3. **配置文件**：`rabetbase config init` 默认写当前项目 `.rabetbase.json`，显式 `--global` 时写 `~/.rabetbase.json`；通过参数或交互选择的节点会写入对应作用域，包括 `cn`。只传地区会清理旧 Domain，只传 Domain 会清理旧地区。可选择地区、指定服务地址或按服务覆盖地区默认值。各服务先取生效配置中的显式地址，缺省时使用生效地区和环境的默认地址。初始化时一并提供该作用域中要保留的服务地址，在目标项目运行 `rabetbase doctor` 核对生效基址。完整字段说明见 [`.rabetbase.json` 配置参考](references/rabetbase-config.md)。当前目录应用绑定使用下方 `workspace init`
 4. **工作目录应用绑定**：当前目录要固定使用某个应用时，使用 `rabetbase workspace init --appcode <code>` 或 `rabetbase workspace use --app <name>`（选型见「app vs workspace 职责边界」）
-5. **多应用场景**：一个项目有多个应用时，先 `rabetbase workspace add <name> --appcode … [--region cn|id]` 登记各应用；profile 的 `region` 高于顶层国家/地区回退值。再用 `--app <name>` 临时切换，或 `workspace use --app <name>` 修改当前工作目录默认应用
+5. **多应用场景**：一个项目有多个应用时，先 `rabetbase workspace add <name> --appcode … [--region cn|id|global]` 登记各应用；profile 的 `region` 高于顶层国家/地区回退值。再用 `--app <name>` 临时切换，或 `workspace use --app <name>` 修改当前工作目录默认应用
 6. **平台发现**：当你不知道当前登录账号能访问哪些应用时，先 `rabetbase app list --remote`；它查询平台目录，不修改本地配置
 7. **本地配置视图**：当你要确认当前项目或全局已经登记了哪些应用、默认应用是谁时，用 `rabetbase app list`。`rabetbase app` 本身只显示帮助，不等价于 `app list`
-8. **人员目录查询**：查询某租户的人员用 `rabetbase tenant members-list --tenant-code <code>`；查询某应用的人员及其角色归属用 `rabetbase app members-list --appcode <code>`。两者均为只读全量查询，不提供分页、模糊搜索或写入能力。
+8. **应用协作者查询**：用 `rabetbase app members-list --appcode <code>` 查看应用的研发协作者及角色归属。
 9. **本地 SQL / Backend Function 目录**：新建或长期维护的源文件应落在 CLI 与 `bff status` / `sql pull` 一致的路径，避免写在 `src/`、`queries/` 等随意目录后再迁移。
    - **SQL**：项目根 **`.rabetbase/sql/<appCode>/<dbName|db-<id>>/<sqlCode>_<sqlName>.sql|xml`**；未准备同步的候选文件放在同步目录外，`.draft.sql` 后缀不代表自动排除。`sql create` / `sql pull` / `sql push` / `sql status` 默认围绕这套目录与 `.rabetbase/sql.lock.json` 工作。
    - **Backend Function**：**`.rabetbase/bff/<appCode>/...`**（由 `bff create` 创建或 `bff pull` 同步；与 `bff status` / `bff push` 扫描范围一致）。详见 [`guides/sql-creation-workflow.md`](guides/sql-creation-workflow.md)、[`guides/bff-creation-workflow.md`](guides/bff-creation-workflow.md)。
@@ -54,28 +54,35 @@ Agent 负责把已授权的目标推进到可验证的结果：主动获取事�
 指标体系是应用级的：指标归属企业的具体应用，以 AppCode 和指标名定位，页面与业务 Skill 按权限复用；登记或发布不改变资产归属，也不授予跨应用或跨企业访问权限。
 
 1. **判断需求类型**
+   - **交付形态与工程选型优先级**（按顺序判定）：
+     1. **沿用既有归属**：只需结果时按权限调用已有入口；修改已有能力时先确认目标应用、资源类型与实现归属，沿用已有平台资源或原源码模块（如在已有 Java 扩展仓改 Handler、在前端仓内改指定平台页面则仍改平台页面，不跨形态强转）。
+     2. **尊重明确指令**：用户明确指定交付形态（如点名创建前端子应用或 Java 扩展服务，或指定平台页面/BFF/SQL）时，在满足平台能力、依赖准入及权限约束的前提下直接执行，不以团队人数作为准入条件。
+     3. **新建默认云端**：新增需求且未指定实现时，优先复用现有能力，默认采用云端页面（`DATA_LIST` / `CUSTOM_PAGE`）、SDK、`Custom SQL` 或 `Backend Function`；目标仍不清楚时先确认需要的是页面、接口还是已有结果。
+     4. **按需启用独立源码仓**：确需多人协作、多分支并行开发或独立版本化部署/回滚，或实际技术约束（如必须复用合规 JVM 库）与默认云端方案冲突且经核实可行时，按需选择前端子应用或 [Java 扩展服务](guides/java-extension.md)。两类工程独立维护、互不嵌套，不因一方存在而自动创建另一方；定位工程后先读其根目录 `AGENTS.md`（如有），仅新建独立仓时用 [`project create`](references/rabetbase-project-create.md)。
+     5. **平台专属与兼容契约**：Dataset 前后置 `HOOK`（可挂 `DB_TABLE` 或 `METADATA`，具体 `operation` 以后端返回为准）与 `context.client.extension`（如应用级通知）固定走 `Backend Function`；独立前端分支配合云端共享 `BFF` / `Custom SQL` 演进时，对在用函数与 `sqlCode` 保持入参与返回字段向后兼容，不兼容变更另起独立标识。
    - 用户要创建或设计审批流、工作流、业务流程或多级审批 → 先读 [`approval-flow-development-workflow.md`](guides/approval-flow-development-workflow.md)。用户未明确限定类型时，默认推荐独立工作流 `INDEPENDENT_FLOW`；只有明确是已有数据集表单提交后的纯审批，且不包含填写、补材料、执行或确认等办理步骤时，才选择 `FORM_FLOW`；再使用 `flow validate/create/update/publish`；表单绑定与运行页面提交见 [表单发起指南](guides/form-flow-start.md)，可绑定页面用 `flow page-list` 查询
    - Instant API 标准数据记录操作 → SDK filter/getOne/create/batchCreate/update/delete；批量更新使用 `update({ id: [...] })`，不存在 `batchUpdate()`
    - 简单聚合且数据集是 DB_TABLE → SDK aggregate；聚合列用 `aggregate[].column`，不要用旧别名 `field`
    - 同库 DB_TABLE 的复杂 JOIN / 数据库函数 → 评估 Custom SQL；跨库查询 → 按 [跨库 BFF 指南](guides/cross-database-bff.md)分别读取并拼接
    - 用户明确创建/修改应用级指标，或 Agent 判断已明确的业务目标需要补齐应用级统计能力 → 按宿主发现能力加载已安装的 `rabetbase-metrics-generation` Skill。配套缺失时说明并由研发环境维护者补齐；原子契约见 [应用级指标口径与查询开发](guides/metric-development.md)，不假设配套安装目录相邻。仅查询不进入开发；报告缺数先核对目标与既有能力，再由 Agent 判断技术路径，不默认让用户选择建设方式。工具按任务选择，不要求岗位证明，具体操作按当前账号实际权限和任务授权执行。图表、统计卡片或数据大屏仍先核对已有口径和执行入口；页面使用自定义页面 + ECharts，数据层按可信契约选择 Dataset、Custom SQL 或 BFF
-   - 当前用户、角色、数据范围、外部系统、跨表事务或复杂业务编排 → Backend Function；Backend Function HOOK 可挂 DB_TABLE 或 METADATA，具体 operation 以后端返回为准
-2. **先拿元数据，再写代码**
+   - 需要平台侧用户上下文、角色、数据范围、外部系统或跨表事务编排（且未命中 Java 扩展仓） → 优先评估 Backend Function
+2. **涉及数据集时先拿元数据，再写代码**
    - 至少先查 `rabetbase dataset detail --code xxx --format compress`（或 `json`）获取表结构
    - 跨表场景还需查目标表的结构
    - 写入前用 `data.fields[]` 确认真实字段、必填字段、枚举选项；枚举/选择字段写入 `options[].value`，不是展示 `label`
    - 默认关联关系指同库关联关系；同库／跨库按平台数据库连接区分，执行时核对真实连接信息。同库关系用 `rabetbase dataset relations --format compress`（或 `json`）查询，用 `rabetbase dataset relation-audit --format compress` 审计关系事实错误和人工复核项
    - 需要管理不同数据库连接之间的 DB_TABLE 关联时，先读 [跨库关系](references/rabetbase-dataset-cross-relations.md)，使用 `dataset cross-relation-list/create/update/delete`；源数据集＋字段定位，更新/删除必须唯一匹配，写前 dry-run，写后以跨库 list 回读为准
    - 需要按需求创建新的 `METADATA` 数据集时，使用随包分发、需显式安装的 `rabetbase-dataset-generation` Skill，由Agent生成DO清单；通过 [`dataset design`](references/rabetbase-dataset-design.md) 校验、提交、checkpoint恢复和回读。CLI不调用模型。部署语言和真实实体先从context/detail读取。
+   - 从 Excel 新建数据集时，按上述专项指引分段说明进度。首句直接说“我先看看各张表有哪些列、各有多少条记录”。用表名和业务字段解释判断，区分已建表与已导入。不要向用户介绍 Skill、CLI、命令、服务地址或内部编码。
    - **管理物理库连接 / 测连 / 同步表结构分析**时用 `rabetbase db …`（先 [`db list`](references/rabetbase-db-list.md)，trace/plan id 见 [`database-connection-workflow.md`](guides/database-connection-workflow.md)）
-   - 仅在管理员明确要求独立部署首次初始化、历史回填或同步故障恢复时，读取 [`deployment sync-all`](references/rabetbase-deployment-sync-all.md)
+   - 查询 DBAgent 任务状态或取消单库分析前，按[任务上下文](guides/database-connection-workflow.md#任务上下文)核对原项目、应用、环境和任务标识。
    - DBAgent 增量分析默认先执行一次异步差异刷新：调用 `db diff-refresh-start`，保存 traceId，并用 `db diff-refresh-status` 查询同一任务到终态；成功后按原始意图执行 `db diff --all`（差异表）或 `db tables`（全部表）。无论 `tableCount` 大小都执行刷新；只有用户明确表示“不需要分析”“不刷新”或“只看现有结果”时才跳过异步刷新，并说明结果可能不是最新事实
    - 需要查看全部表（含无差异表）或主动重新分析既有表时，用 `db tables`；它固定聚合全表分页。`db diff --all` 只聚合全部差异分页
    - DB 增量分析先对完整 `toAnalyzeTables` 执行 `db analyze-batch-plan`；它生成的是本地批次方案，不是服务端 `planId`，也不会创建任务。再严格按批次顺序启动；每批独立保存 `planId`（即 `analyze-start` 返回值），当前批次到达已知终态前不得启动下一批
    - 全部批次结束后再次执行异步差异刷新并重新获取完整差异；仍未收敛时，按 [`database-connection-workflow.md`](guides/database-connection-workflow.md) 对剩余 `toAnalyzeTables` 逐表串行重试且每表只恢复一次。仅当用户明确要求跳过分析/刷新时直接读取现有差异。状态查询失败继续使用原 `planId`，不得重复启动任务
-   - 输出很大且只需子集时，在 `compress`/`json` 上加 `--jq '.data…'` 缩小结果
+   - 只查差异概况时可提取计数。生成分析计划时保留完整的待分析表集合和批次标识，见[研发查询与输出筛选](guides/output-filtering.md)。
    - 需要真实业务行数据时必须交接给 `lovrabet data filter/getOne`；`lovrabet` 不可用时报告阻断并提示安装 Skill 与 CLI，不要静默安装或修复，也不要用 `rabetbase sql exec` 当行数据替代，见 [`guides/data-api-guidelines.md`](guides/data-api-guidelines.md)
-   - 需要 `src/api/api.ts` / `client.ts` 时：已有项目先执行 `rabetbase project upgrade --dry-run`，确认计划后执行 `rabetbase project upgrade --yes`；再运行 `rabetbase api pull --format compress` 刷新模型事实。按 [`sdk-client-generation.md`](guides/sdk-client-generation.md) 检查 `data.files`、`data.needsProjectUpgrade` 与模型注册表；注册表源码迁移仅使用 `project upgrade`
+   - 需要 `src/api/api.ts` / `client.ts` 时：已有项目先用 `rabetbase project create <reference-project>` 在另一目录生成参考工程，比对并保留业务代码与本工程配置；再运行 `rabetbase api pull --format compress` 刷新模型事实。按 [`sdk-client-generation.md`](guides/sdk-client-generation.md) 检查 `data.files`、`data.needsProjectUpgrade` 与模型注册表；采用模板变化的步骤见[升级指引](references/rabetbase-project-upgrade.md)
    - 需要按 Dataset + API 配置 Instant API 的 `allow`、`deny` 或 `route` 时，先读取 [`rabetbase-instant-api-policy.md`](references/rabetbase-instant-api-policy.md)。先执行 `api pull` 更新模型事实，从生成的 `models[].datasetCode` 取得精确选择器；**不得**把 SDK `alias` 当作 `datasetCode`。精确 Dataset 选择器在 v1/v2 都可写 `{ datasetCode: "<real-dataset-code>" }` 或 `{ tableName: "<real-table-name>" }`；两者同时写时必须指向同一 Dataset，已有 code 时优先只写 `datasetCode`。再用 `dataset detail --code <datasetCode>` 确认目标操作存在，只编辑固定 `policy.json`。仅版本 2 可以使用通配：全部 Dataset 固定写作 `datasets: [{"datasetCode":"*"}]`，全部 API 固定写作 `apis: ["*"]`；每种通配都必须是其数组的唯一元素，`tableName: "*"` 不支持，也不得与 Dataset 通配混用。需要从通配规则中豁免组合时，用 `excludes: [{ datasets: [{ datasetCode: "<real-dataset-code>" }], apis: ["<api>"] }]`，豁免项会回退到其他非重叠规则或 `defaults.instantApi`。版本 1 禁止 `*` 与 `excludes`。随后依次执行 `validate`、`publish --dry-run`，经人工确认后再正式发布。认证不可用时报告阻断，不得猜测或复用过期的 Dataset 信息
 3. **SQL 工作流严格分步**
    - 推荐路径：查现有(`sql list/detail`) 或新建(`sql create`) → 拉/落本地(`sql pull` / `sql create`) → 编辑同步目录文件 → 检查、修复与复验（默认使用 `sql validate` 辅助诊断）→ 检查状态(`sql status`) → 先预览(`sql push --dry-run` / `sql delete --dry-run`) → 再 `sql push` / `sql delete` → `sql detail` / `sql exec` 验证
@@ -88,32 +95,23 @@ Agent 负责把已授权的目标推进到可验证的结果：主动获取事�
    - `bff pull` / `bff push` 返回 `data.conflicts` 时，逐项报告 `lockKey` 和 `code`，并只在审阅后执行该项 `nextAction`；不得把同步冲突说成失败、自动使用 `--force`，或盲目重试整批脚本
    - 创建会发送消息通知的 Backend Function 时，先读取 [`backend-function.md`](guides/backend-function.md) 的“消息通知扩展”契约，再执行 [`rabetbase notification config-list --type EMAIL`](references/rabetbase-notification-config-list.md) 获取当前应用的 `configCode`；不得猜测渠道、收件人或把密钥写进脚本
    - 推送成功只证明平台保存；需要确认运行效果时，按 [BFF 运行验证](guides/bff-creation-workflow.md#9-运行态-smoke按需)执行，不把保存成功当作运行验证通过
-   - 已确认独立部署并需业务发布、运行验证或厘清业务环境与平台连接的对应关系、出现平台到业务环境的同步疑点或明确需要独立部署同步功能时，读取[独立部署指南](guides/independent-deployment.md)
 5. **页面体系选择**
-   - 数据列表页（Data List Page）是数据集驱动的结构化页面组，用于数据查看、维护和模型验证，不等同于最终业务工作台
+   - 先按上方「交付形态与工程选型优先级」确认目标归属：维护已有资源时按页面真实归属修改；新建未指定时默认采用平台云端页面（`DATA_LIST` 或 `CUSTOM_PAGE`）；确需独立前端子应用仓时见 [`project create`](references/rabetbase-project-create.md) 与 [宿主前端集成](guides/host-frontend-integration.md)
+   - 标准页面生成、列表/详情/新增/编辑页面以及整页写入使用独立 Agent Skill `rabetbase-page-generation`。产物为 CustomJSX；维护旧标准页时先确认资源类型与页面 ID。[使用入口](references/rabetbase-page-generate-start.md)。
    - 自定义页面（Custom Page）是完整代码文件驱动的平台页面，用于工作台、看板、门户和复杂业务交互；当前 React JSX 只是渲染实现，不是页面产品类型
-   - 图表、统计卡片和数据大屏使用自定义页面与白名单内的 ECharts
-   - 页面体系不明确时，先向用户确认；不要为同一目标同时创建数据列表页与自定义页面
-6. **数据列表页（Data List Page，page）工作流**
+   - 图表、统计卡片和数据大屏使用自定义页面与白名单内的 ECharts。开发看板时，先按业务问题选择[看板分析方法](knowledge/custom-page/page-templates.md#dashboard-交互设计)，再选择视图
+6. **已有数据列表页的维护（状态、校验与恢复）**
    - 工作流判断先看 [`guides/page-development-workflow.md`](guides/page-development-workflow.md)
-   - `page` 命令职责分离：[`page generate-start`](references/rabetbase-page-generate-start.md) 负责提交或复用任务，[`page generate-status`](references/rabetbase-page-generate-status.md) 负责查询任务状态，[`page data-list-status`](references/rabetbase-data-list-status.md) 负责查询数据列表页事实
-   - 数据集字段变更后同步已有数据列表页：[`page sync`](references/rabetbase-page-sync.md)
    - 页面关系绑定审计：先读 [`rabetbase-page-relation-binding.md`](references/rabetbase-page-relation-binding.md)，再执行 [`page relation-audit`](references/rabetbase-page-relation-binding.md)
-   - 遇到“关联数据带不出 / 数据列表页没有生成关联关系 / 页面关联绑定异常”类问题，固定顺序是：`dataset relations` 只读确认关系事实 → `dataset relation-audit` 审计关系事实风险 → `page data-list-status` 判断页面是否存在 → `page relation-audit` 审计页面绑定；若关系事实本身不对，先按 [`dataset relation-create/update/delete`](references/rabetbase-dataset-relation-mutations.md) 做 `--dry-run` 方案并等用户确认；已有页面再 `page sync --dry-run`，无页面走 `page generate-start --dry-run`
-   - `page sync` 只负责同步已有数据列表页，不是数据集关系修复命令，也不能承诺自动修复所有 `wrong_code` / `wrong_label` / `missing`
-   - 本地 schema 开发：[`page pull`](references/rabetbase-page-pull.md) → IDE 编辑 → [`page push`](references/rabetbase-page-push.md)
-   - 编辑 `LrSmartJsx` 时只维护 `props.render.source`，不要手写 `render.value` 或把运行时上下文改成自定义函数参数；`page push` 会使用平台正式编译器生成 `value` 并补齐 `_context`
+   - 遇到“关联数据带不出 / 数据列表页没有生成关联关系 / 页面关联绑定异常”类问题，固定顺序是：`dataset relations` 只读确认关系事实 → `dataset relation-audit` 审计关系事实风险 → `dataset detail` 核对 relatedPages 中未删除的页面 → `page relation-audit` 审计页面绑定；若关系事实本身不对，先按 [`dataset relation-create/update/delete`](references/rabetbase-dataset-relation-mutations.md) 做 `--dry-run` 方案并等用户确认；若已有标准页绑定仍有差异，在原页面编辑器修正，再回读核对，找不到目标页面时报告核查结果
+   - 仅在需要核对已有标准页或对照迁移前的配置时，使用 [page pull](references/rabetbase-page-pull.md) 读取正式 PageSchema。新建 CustomJSX 列表页直接使用 `rabetbase-page-generation`，无需先 pull。需要整页写入时先按[资源类型核对目标](references/rabetbase-page-push.md)。
+   - 核对旧标准页 `LrSmartJsx` 时，`render.source` 是源码，`render.value` 由页面编辑器编译。
    - 恢复已删除页面：先读 [`page restore`](references/rabetbase-page-restore.md)，CLI 产品类型只使用 `DATA_LIST|CUSTOM`；默认按 ID 自动识别，存在跨类型同 ID 时显式传 `--page-type`
-   - 需要理解 formal schema 组件语义时，再按需阅读 `knowledge/page-schema/` 下的 PageSchema 组件资料；不要把它与 `rabetbase page` 命令 reference 混淆
 7. **自定义页面工作流**
    - 自定义页面与数据列表页是两类平台页面产品，不混用两类页面的命令
    - 创建、修改或发布前，必须先阅读 [`custom-page-workflow.md`](guides/custom-page-workflow.md)，再按其中的编排读取对应原子命令 reference
    - 编写 JSX、CSS 或词包前，必须阅读 [`generation-standards.md`](knowledge/custom-page/generation-standards.md)；选择 UI 组件时阅读 [`components.md`](knowledge/components.md)
    - 自定义页面需要发起、查询或办理独立工作流时，必须完整阅读 [`custom-page-flow-sdk.md`](guides/custom-page-flow-sdk.md) 的返回对象字段字典和页面组合规则；生成时间线 UI 还必须阅读 [`custom-page-flow-timeline-display.md`](guides/custom-page-flow-timeline-display.md)，中文页面保留“处理人 / 处理结果 / 处理说明 / 处理时间”等可见字段标题。页面使用 `useSdkClient()` 提供的当前登录态客户端调用无参数 `client.flow()`；不手动传 `appCode`、`operatorUserId`、AccessKey 或 Cookie，也不根据字段名猜测列表、详情、时间线、审批记录、抄送或批量结果的展示语义
-8. **Legacy modernization / Application Blueprint 工作流**
-   - 当用户要把无人交接老项目、外包接手项目或遗留系统翻新到 Lovrabet 体系时，先阅读 [`guides/legacy-application-blueprint-workflow.md`](guides/legacy-application-blueprint-workflow.md)
-   - 主产物是 `.rabetbase/blueprint/<appCode>/application-blueprint.md`，不是直接生成或推送 SQL/Backend Function
-   - 必须把老代码 Logic Graph 与 dbagent 已生成的 Dataset / Relations 绑定，再判断 Instant API、Custom SQL、Backend Function、Hook、COMMON 或 Java Service 落点
 
 ## 流程定义（`flow`）
 
@@ -157,6 +155,8 @@ Agent 负责把已授权的目标推进到可验证的结果：主动获取事�
 
 ## 页面开发与宿主前端集成
 
+涉及前端子应用工程的开发、部署、升级或排障时，先读取目标工程根目录的 `AGENTS.md`（如有）。核对 `package.json` 的脚本内容与锁文件，直接用工程的包管理器执行已有脚本。涉及上传、发布或修改平台资源时，另行核对授权。
+
 一个宿主应用可以集成多个前端子应用，以及多个平台页面。平台页面包括数据列表页（DATA_LIST）和自定义页面（CUSTOM）。按实际创建、集成与发布方式选择入口：子应用使用 appName 关联共享资源；平台页面走页面流程，无需额外绑定 appName；仅在明确需要调整菜单资源时使用 `menu asset-update`。具体命令选择见[宿主前端集成指南](guides/host-frontend-integration.md)。
 
 前端子应用共享资源属于宿主的前端集成配置，菜单通过 appName 关联，使用 [`menu subapp-assets-status`](references/rabetbase-menu-subapp-assets-status.md) 核查、[`menu subapp-assets-update`](references/rabetbase-menu-subapp-assets-update.md) 更新。前端 `appName` 与业务 appCode 相互独立；这两个命令将 CLI 选中的应用作为菜单宿主：支持 `--appcode` / `--app` 覆盖，也支持工作区默认应用或唯一应用；多应用未选定目标时提示选择。资源优先级为子应用共享资源优先、菜单资源回退；执行前阅读[宿主前端集成指南](guides/host-frontend-integration.md)，确定标识来源及工程对应关系，再按命令 reference 核查或更新。
@@ -181,10 +181,10 @@ Agent 负责把已授权的目标推进到可验证的结果：主动获取事�
 - **分析任务**：`db analyze-batch-plan` / `analyze-start` / `analyze-cancel` / `analyze-status`（服务端 plan/trace 来源见下）。
 - **跨库关联分析**：先读 [cross-analyze-start/status/latest](references/rabetbase-db-cross-analyze.md)。沿用当前平台和应用，同一应用至少两个连接，按所选连接已有 V2 数据集与分析元数据分析。先 dry-run，提交一次后保存 planId。标识丢失或提交结果未知时 latest 只作候选恢复，不能证明请求幂等；成功后按实际参与库逐个 cross-relation-list 回读。
 - **状态诊断边界**：`analyze-status` 的 `requestedAnalysis` 只还原原始提交范围；`hasMultipleAttempts=true` 只表示观察到多个执行尝试。不得据此推断尝试间连续性、实际执行范围或自动重启。
-- **增量分批**：先用本地只读的 `db analyze-batch-plan --id <id> --tables <清单>` 得到确定性批次及 `planningEstimate`；这里生成的是本地批次方案，不是服务端 `planId`，不会创建或预留任务。再逐批调用一次 `analyze-start`，读取真实 `planId` 与当前任务的 `serverEstimate`；每批独立保存其返回的 `planId`，同一 dblink 严格串行。两类估算都不得驱动超时、取消、重试、自动重启或状态判断，`PENDING / RUNNING / RETRYING / CANCELING` 均不得推进下一批。
+- **增量分批**：先用本地只读的 `db analyze-batch-plan --id <id> --tables <清单>` 得到确定性批次及 `planningEstimate`；这里生成的是本地批次方案，不是服务端 `planId`，不会创建或预留任务。再逐批调用一次 `analyze-start`，读取真实 `planId` 与可选的 `serverEstimate`，未获得明确任务标识时停止，不自动重提；每批独立保存其返回的 `planId`，同一 dblink 严格串行。两类估算都不得驱动超时、取消、重试、自动重启或状态判断，`PENDING / RUNNING / RETRYING / CANCELING` 均不得推进下一批。
 - **取消已有任务**：只使用正在跟踪的原 `planId` 执行 `analyze-cancel --plan <原 planId>`；取消分支不得调用 `analyze-start`，也不得用可能变化的 `latestAnalysisTraceId` 替换已知目标。
 - **失败恢复**：全部批次结束后默认再次异步刷新，再读取完整 `db diff --all` 获取未收敛表；只有用户明确要求跳过分析/刷新时才直接读取。随后逐表串行执行 `analyze-start --tables <单表>`，每表只恢复一次；累计原因计数只作可能不完整的参考展示。Agent 可语义理解原始 `errorMsg` 辅助解释和建议，但两者都不驱动任务状态、重提任务或收敛判断。
-- **ER 图引导**：`db analyze-status` 终态成功后，检查并转述 `data.links.erPage`；若没有 `data.links`，补 `--appcode` 或进入已配置 app 的项目上下文后重查。
+- **ER 图引导**：单库分析成功或部分成功后，按[单库分析参考](references/rabetbase-db-analyze.md)检查并返回 `data.links.erPage`。
 - **写入**：[`db create`](references/rabetbase-db-create.md) / [`db update`](references/rabetbase-db-update.md) 默认先测试未保存配置，只有显式 `--skip-connection-test` 才跳过；[`db delete`](references/rabetbase-db-delete.md) 必须先 dry-run，执行前重新检查 DB_TABLE Dataset 依赖，有依赖即阻止且无 force。三者都支持 **`--dry-run`**。
 - **横切流程与 trace/plan**：[`database-connection-workflow.md`](guides/database-connection-workflow.md)。**单命令细则**见 `references/rabetbase-db-*.md`（与仓库 `src/commands/db/` 一一对应）。
 
@@ -193,7 +193,7 @@ Agent 负责把已授权的目标推进到可验证的结果：主动获取事�
 `rabetbase role` 只管理开发角色与开发协作者关系，输出明确包含 `scope: "dev"`。业务人员角色、用户组成员以及页面、菜单、数据集权限属于 `lovrabet`。若 `lovrabet` 当前 Help/Schema 尚未提供对应命令，应明确告知能力暂不可用，不得改用 rabetbase 代替，也不得跨端双写。
 
 - **角色类型**：`ADMIN` / `DEV` / `OWNER`（内置）与已有 `CUSTOM`；`update` / `delete` 仅 `CUSTOM`。当前不提供 `role create`。
-- **只读人员目录**：租户全员查询用 [`tenant members-list`](references/rabetbase-tenant-members-list.md)；应用成员及角色归属查询用 [`app members-list`](references/rabetbase-app-members-list.md)。只查看事实时不要调用 `role user-add`/`user-remove`。
+- **应用成员及角色归属**：使用 [`app members-list`](references/rabetbase-app-members-list.md) 读取已有关系。
 - **加人/移人**：先 [`role user-resolve`](references/rabetbase-role-user-resolve.md) 拿 userId，再 [`role user-add`/`user-remove`](references/rabetbase-role-user-add.md)（`high-risk-write`，只改目标开发角色；OWNER 直接拒绝）。
 - **查看/改/删已有组**：[`role list/detail/update/delete`](references/rabetbase-role-list.md)。
 - **铁律**：写前先读取当前角色/成员事实 → `--dry-run` 看 `data.before/after` → 高风险写显式 `--yes`；不要用 rabetbase 修改运行态权限。
@@ -203,8 +203,8 @@ Agent 负责把已授权的目标推进到可验证的结果：主动获取事�
 - **写操作默认当前项目**（包括 `config init`、`workspace add`、`config set`、`project create` 等），除非用户**显式**传 `--global`。
 - **不要**在用户未要求时给命令加 `--global`** — 默认行为已是「项目优先」；只有用户明确要改全局配置或不在项目内且意图写全局时才使用。
 - **`config set`**：在**没有**项目配置文件（当前目录未解析到 `.rabetbase.json`）且**未**传 `--global` 时，CLI **拒绝执行**并提示使用 `--global` 或先 `rabetbase workspace init --appcode <code>`，**不会**静默写入全局。
-- **`project create`** 生成的新项目 `.rabetbase.json` **只继承**少量全局偏好（如 `cookie` / `locale` / `format` / `riskLevel` 等），**不会**把全局 `apps` / `defaultApp` 带入新项目文件；同时生成浏览器安全的 `src/api/sdk-config.ts` 与 `rabetbase.domain-routing.json`。每个官方节点直接声明自己的第三方库 CDN 与 Lovrabet 自有资源 Domain；项目文件始终包含解析后的完整地址，企业独立部署从共用清单读取显式 CDN。两个生成文件都不下发认证配置；`rabetbase run start|dev|build|preview` 会在执行脚本前刷新公开 Domain 快照，也可用 `project domain-routing-sync` 立即显式刷新；`api pull` 只刷新 SDK/API 文件。
-- **`api pull` / `api list`**：默认仅针对**项目** `apps`；需要合并全局已登记应用时加 `--global`。多应用遍历会在每个请求前应用该 profile 的有效 `region`。一个 AppCode 匹配多个 profile 时必须用 `--app <profile>` 消除歧义；只有显式相同 `apiGroup` 且使用同一 `apiDir` 的 profile 才共享生成注册表（见各命令 reference）。
+- **[`project create`](references/rabetbase-project-create.md)** 将所选服务地址、地区和风险上限写入新项目的 `.rabetbase.json`，继承父工程本地 AK（所选应用优先，其次工程顶层）。不复制环境变量、全局 AK、全局 `apps` / `defaultApp`，不改父工程。只在建项时生成初始配置。后续变更节点或环境，按工程 `AGENTS.md` 手动更新或另建工程。CLI 配置命令不会同步前端模型或 Java 调试文件。
+- **`api pull` / `api list`**：默认仅针对**项目** `apps`；需要合并全局已登记应用时加 `--global`。多应用遍历会在每个请求前应用该 profile 的有效 `region`。一个 AppCode 匹配多个 profile 时必须用 `--app <profile>` 消除歧义；只有在项目 `.rabetbase-api.json` 中显式指定相同 `apiGroup` 且使用同一生成目录的 profile 才共享生成注册表（见各命令 reference）。
 - **多 profile SDK 的运行边界**：共享注册表只解决“同一份业务代码分别运行在不同节点，并按当前 Runtime Domain 选择唯一 profile”；它不是跨节点网关，也不允许浏览器 client 在一次运行中同时读取多个节点。业务代码只使用 alias，不硬编码或跨 profile 取 `datasetCode`。确需跨节点聚合时，交给可信服务端或 Backend Function 编排；完整约束见 [`sdk-client-generation.md`](guides/sdk-client-generation.md) 与 [`typescript-sdk.md`](guides/typescript-sdk.md)。
 - **`app list`**：默认展示**合并**后的全量；`--global` 仅全局、`--project` 仅项目（见 [`rabetbase app list`](references/rabetbase-app-list.md)）。
 
@@ -223,7 +223,7 @@ Agent 负责把已授权的目标推进到可验证的结果：主动获取事�
 
 | 场景 | 命令 |
 |------|------|
-| 首次安装后的全局引导 | `rabetbase config init` |
+| 首次安装后设置全局节点（以印尼为例） | `rabetbase config init --global --region id` |
 | 当前目录还没绑定 app | `rabetbase workspace init --appcode <code>`（单应用不写 `defaultApp`） |
 | 目录已有配置，只再登记一个 profile | `rabetbase workspace add <name> --appcode <code>`（从单应用变为多应用时保留原应用为默认；`--global` 写全局） |
 | 切换当前目录默认应用 | `rabetbase workspace use --app <name>` |
@@ -231,7 +231,6 @@ Agent 负责把已授权的目标推进到可验证的结果：主动获取事�
 **入口判断**：
 - 「看有哪些 app / 平台上能访问哪些」→ `app list`（`--remote` 查平台）。
 - 「看某应用有哪些人员及其角色」→ `app members-list --appcode <code>`。
-- 「看某租户有哪些人员」→ `tenant members-list --tenant-code <code>`。
 - 「登记/删除应用 profile」→ `workspace add` / `workspace remove`（要动全局清单时加 `--global`）。
 - 「让当前目录用某应用 / 切换默认应用」→ `workspace init` / `workspace use`。
 
@@ -240,7 +239,6 @@ Agent 负责把已授权的目标推进到可验证的结果：主动获取事�
 - **不要猜字段名** — 必须从 `dataset detail` 返回值获取真实字段名、类型、枚举值
 - **不要跳过检查与预览** — 修改 SQL 后默认使用 `sql validate` 获取辅助诊断；已知超出覆盖范围时使用其他适用证据并说明限制，不把本地结果设为推送门禁。创建、推送或删除 SQL 前先执行对应命令的 `--dry-run`，由 Agent 核对目标与影响
 - **不要手动拼 API URL** — 所有操作通过 CLI 命令完成，不要直接调 HTTP 接口
-- **不要把 `sync-all` 当成日常发布或精确镜像** — 它只用于管理员首次初始化、历史回填或故障恢复，按源端现存记录 UPSERT，不删除目标端额外记录；在停止编辑的安静窗口执行，提交结果不确定时先用 `deployment sync-jobs` 恢复任务事实，不自动重提
 - **不要向产品用户展开研发实现** — 回答角色权限操作时，不输出工程仓库、Controller、数据库表、接口路径、MR 排查或迁移过程；只说明 CLI 命令、角色边界、风险和可验证结果
 - **不要臆测 sqlCode / id** — 从 `sql list` 或 `bff list` 获取真实标识
 - **不要臆测 dblink id 或分析 trace/plan id** — 从 `db list` / `db detail` / `db analyze-start` 的返回字段获取（见 [database-connection-workflow.md](guides/database-connection-workflow.md)）
@@ -258,28 +256,29 @@ Agent 负责把已授权的目标推进到可验证的结果：主动获取事�
 
 ## 接口选型优先级
 
-遇到新需求时按优先级选择实现方式：
+按上方「交付形态与工程选型优先级」确认实现归属后，数据与服务端能力按以下阶梯由轻到重选用：
 
 1. **标准 SDK 接口**（filter/getOne/create 等）— 能用就不写 SQL
 2. **aggregate 聚合接口** — DB_TABLE 的简单分组汇总；METADATA 不默认支持 aggregate；聚合定义使用 `column` 指定列，`field` 仅作为历史兼容别名
-3. **自定义 SQL** — 同库 DB_TABLE 的复杂 JOIN、数据库函数、跨表统计；跨库查询由 Backend Function 分别读取并拼接，METADATA 不支持 SQL 路径
-4. **Backend Function** — 外部系统调用、跨表事务、复杂业务编排
+3. **自定义 SQL** — 同库 DB_TABLE 的复杂 JOIN、数据库函数、跨表统计（METADATA 不支持 SQL 路径）。纯只读且平台 `sqlCode` 权限已满足时可由页面直调；需服务端鉴权或业务编排时作为 BFF 或 Java 扩展服务的查询底座
+4. **Backend Function** — 默认云端服务端编排（跨库读取拼接、跨表事务、权限校验、外部系统调用），并独占 Dataset 前后置 `HOOK` 与应用级消息通知扩展
+5. **Java 扩展服务** — 独立版本化部署的 JVM HTTP 接口工程（维护已有 Java 扩展仓、需后端多分支整包部署回滚或经核实复用合规 JVM 库时使用），详见 [Java 扩展服务](guides/java-extension.md)
 
 ## SDK 核心规则
 
-### 初始化
+浏览器子应用按项目 `AGENTS.md` 复用已生成的 SDK 客户端，使用当前访问者的 Cookie。不要将 CLI 的用户 AK 写入前端。
+
+### Node.js 初始化
 
 ```typescript
 import { createClient } from "@lovrabet/sdk";
 const client = createClient({
   appCode: "your-app-code",
-  authMode: "client-ak", // 传 accessKey 时必须显式声明；缺省 authMode 一律走 cookie 模式，accessKey 会被忽略
+  runtimeDomain: process.env.LOVRABET_RUNTIME_DOMAIN, // 必填：已包含部署前缀的最终 Runtime 地址
   accessKey: process.env.RABETBASE_ACCESS_KEY,
   models: [{ tableName: "users", datasetCode: "abc123", alias: "users" }],
 });
 ```
-
-> 认证模式必须显式声明：`accessKey`（仅 accessKey）用 `authMode: "client-ak"`；`accessKey + secretKey` 或 `token` 的签名场景用 `authMode: "openapi"`；浏览器 Cookie 环境省略 `authMode`（默认 cookie）。
 
 ### filter 查询（最常用）
 
@@ -322,6 +321,19 @@ const result = await client.bff.execute<DashboardData>({
 });
 ```
 
+### Java 扩展服务调用
+
+开发接口时按 [Java 扩展服务](guides/java-extension.md) 核对参数来源、实际请求类型和业务响应，按需参考工程 `DEVELOPMENT.md` 的 GET、POST 示例。只需调用已部署接口时用运行态 `lovrabet ext list` 和 `ext describe` 核对当前应用的契约。
+
+前端子应用或 Node 服务通过 `client.ext` 调用相对于 `runtimeDomain` 的平台固定路径 `/ext/v1/apps/{appCode}/*`（标准部署为 `/api/runtime/ext/v1/apps/{appCode}/*`）下的 `@Api` 接口（普通接口自动解包 `data`，`@Api(rawResponse = true)` 二进制/流接口使用 `client.ext.raw()`）：
+
+```typescript
+const summary = await client.ext.post<OrderSummary>("/orders/summary", {
+  orderId: "123",
+});
+const routes = await client.ext.listRoutes();
+```
+
 ### Personal Backend Function 调用
 
 前端或 Node 服务通过 `client.personal.bff.execute({ scriptId, params })` 调用 Personal Backend Function。认证方式、兼容性检查、`undefined` 处理和返回值约定见 [`typescript-sdk.md`](guides/typescript-sdk.md#4-前端--node-调用-personal-backend-function-api)。
@@ -343,14 +355,12 @@ const result = await client.bff.execute<DashboardData>({
 
 | 意图 | 推荐命令 | 备注 |
 |------|---------|------|
-| 初始化连接配置 | [`rabetbase config init`](references/rabetbase-init.md) | 选择官方节点或导入独立部署 Domain |
-| 创建新项目 | [`rabetbase project create`](references/rabetbase-project-create.md) | 支持新目录或当前空目录创建；完成口径与安全边界见 reference |
-| 刷新项目公开 Domain 路由 | [`rabetbase project domain-routing-sync`](references/rabetbase-project-domain-routing-sync.md) | 根据当前有效配置原子生成项目级 `rabetbase.domain-routing.json`；与前端页面路由无关 |
-| 升级已有项目依赖与源码架构 | [`rabetbase project upgrade`](references/rabetbase-project-upgrade.md) | 先 `--dry-run`，标准旧脚手架自动备份迁移，业务定制写候选文件；不修改 Lovrabet 运行态配置 |
-| 老项目翻新蓝图 / Legacy Application Blueprint | [`guides/legacy-application-blueprint-workflow.md`](guides/legacy-application-blueprint-workflow.md) | 先输出 `.rabetbase/blueprint/<appCode>/application-blueprint.md`，把老代码逻辑与 Dataset / Relations 绑定后再生成迁移 Backlog |
-| 运行 package.json 脚本 | [`rabetbase run <script>`](references/rabetbase-run.md) | `write`；先审阅脚本命令体，嵌入式工具暂不开放 |
+| 初始化连接配置 | [`rabetbase config init`](references/rabetbase-init.md) | 选择地区，按需覆盖服务地址 |
+| 开发 Java 扩展服务 | [Java 扩展服务](guides/java-extension.md) | 先定位目标应用的扩展模块；新建选型遵循交付形态优先级 |
+| 创建本地源码工程 | [`rabetbase project create`](references/rabetbase-project-create.md) | 在独立目录或当前空目录按需创建前端子应用或 Java 扩展服务 |
+| 采用最新前端子应用模板 | [比对与验证](references/rabetbase-project-upgrade.md) | `project create` 生成参考工程，保留业务代码与配置后合入所需变化；`project upgrade` 可选 |
 | 安装 / 重装 / 刷新 CLI Built-in Skill | [`rabetbase cli-skill install`](references/rabetbase-cli-skill-install.md) | 由当前 CLI 固定依赖的本地官方 Skills CLI 从当前 npm 包内本地源重装同版本 Skill；发现本地 skill 过期时优先执行 |
-| 退出登录 | [`rabetbase auth logout`](references/rabetbase-auth-logout.md) | 删除本地认证 cookie |
+| 清除顶层 AK | [`rabetbase auth logout`](references/rabetbase-auth-logout.md) | 写入操作，默认项目，显式 `--global` 清除全局 |
 | 绑定当前用户的飞书账号 | [`rabetbase user-account feishu-bind`](references/rabetbase-user-account.md) | `write`；先 `--dry-run` 核对 union_id；不需要 appCode；仅声明绑定，不验证账号归属 |
 | 绑定当前用户的钉钉沙箱账号 | [`rabetbase user-account dingding-sandbox-bind`](references/rabetbase-user-account.md) | `write`；先 `--dry-run` 核对 ID，正式执行不要求 `--yes`；不需要 appCode |
 | 诊断配置问题 | [`rabetbase doctor`](references/rabetbase-doctor.md) | Built-in Skill 一致性、合并配置、各侧 JSON 语法、域名、认证状态 |
@@ -358,14 +368,14 @@ const result = await client.bff.execute<DashboardData>({
 | 上传应用文件 | [`rabetbase file upload`](references/rabetbase-file.md) | 返回可持久保存的 `filePath` |
 | 获取文件访问链接 | [`rabetbase file query-url`](references/rabetbase-file.md) | 默认短效；Markdown/HTML URL-only 内容显式加 `--long-term` |
 | 提取票证类业务材料的文字与结构化字段 | [`rabetbase ocr recognize`](references/rabetbase-ocr.md) | 发票、票据、证照等；不用于通用图片理解 |
-| 导出命令契约（flags/risk 等） | [`rabetbase schema`](references/rabetbase-schema.md) | 与 `--help` 同源；**无需登录**；大结果用 `--format compress` |
+| 导出命令契约（flags/risk 等） | [`rabetbase schema`](references/rabetbase-schema.md) | 与 `--help` 同源，**无需登录**。只查一项时按服务和命令筛选 |
 | 更新 CLI 版本 | [`rabetbase update`](references/rabetbase-update.md) | 自动检测最新版本，CLI 与 Built-in Skill 一体升级 |
 | 初始化/切换当前工作目录应用 | [`rabetbase workspace`](references/rabetbase-workspace.md) | 写当前目录 `.rabetbase.json`；不从全局复制 cookie/accessKey |
-| 修改配置文件 | [`rabetbase config set <key> <value>`](references/rabetbase-config.md) | 默认写项目；无项目配置且未 `--global` 会拒绝；`--global` 写 `~/.rabetbase.json` |
+| 修改配置文件 | [`rabetbase config set --key <key> --value <value>`](references/rabetbase-config.md) | 默认写项目；无项目配置且未 `--global` 会拒绝；`--global` 写 `~/.rabetbase.json` |
 | 列出配置 | [`rabetbase config list`](references/rabetbase-config.md) | 查看当前生效的配置 |
 | 管理运行态 app-config | [`rabetbase app-config list/get/set/delete`](references/rabetbase-app-config.md) | 运行态 app-config 管理面；默认不输出明文 value；`set` 为 `write`，`delete` 保持 `high-risk-write` |
 | 管理 Instant API 数据集访问策略 | [`rabetbase instant-api-policy init/current/pull/validate/publish/revisions/revision/rollback`](references/rabetbase-instant-api-policy.md) | 固定文件 `.rabetbase/instant-api-policy/<appCode>/policy.json`；`version` 是 JSON 结构版本，`revision` 是发布历史版本；publish/rollback 为 high-risk-write |
-| 管理和检索当前研发应用的企业知识库 | [`rabetbase kb list/detail/search/create/update/delete/import/import-status/import-resume`](references/rabetbase-kb.md) | 管理仅 company scope，使用 kbServiceDomain 与 Cookie；rule 保留 kbDomain；detail 返回完整正文，追加前必须读取；search 仅V2，默认解析 `kbServiceDomain`，可用 `--kb-service-url` 单次覆盖，使用Cookie且仅 `public/company`；`create/update` 为 `write`，`delete` 保持 `high-risk-write` |
+| 管理和检索当前研发应用的企业知识库 | [`rabetbase kb list/detail/search/create/update/delete/import/import-status/import-resume`](references/rabetbase-kb.md) | 管理仅 company scope，使用 kbServiceDomain 与用户 AK；rule 同样走 kbServiceDomain；detail 返回完整正文，追加前必须读取；search 仅V2，默认解析 `kbServiceDomain`，可用 `--kb-service-url` 单次覆盖，使用用户 AK 且仅 `public/company`；`create/update` 为 `write`，`delete` 保持 `high-risk-write` |
 | 管理当前研发应用的 Agent context 规则 | [`rabetbase rule list/get/set`](references/rabetbase-rule.md) | `RULES.md` 供页面、API 等研发 Agent 使用且排除 DB Agent；`DATABASE.md` 仅供数据库分析时 DB Agent 使用；两者在各自流程全程参与 context；set 为 `write`，先 dry-run |
 | 查询或管理应用级通知配置 | [`rabetbase notification config-list`](references/rabetbase-notification-config-list.md) / [`rabetbase notification config-create`](references/rabetbase-notification-config-mutations.md) / [`rabetbase notification config-update`](references/rabetbase-notification-config-mutations.md) / [`rabetbase notification config-delete`](references/rabetbase-notification-config-mutations.md) | list 获取 Backend Function 所需 `configCode`；写入只接收单一敏感 JSON 源，先 dry-run；update/delete 必须 `--yes` |
 | 设计、校验和发布表单审批流或独立工作流 | [`rabetbase flow validate/list/detail/create/update/publish`](references/rabetbase-flow-commands.md) | 先确定 `flowType`；本地 validate 后再 create/update 和 publish |
@@ -375,13 +385,13 @@ const result = await client.bff.execute<DashboardData>({
 | 创建外部网站链接菜单 | [`rabetbase menu external-link-create`](references/rabetbase-menu-external-link-create.md) | `write`；显式选择 `embedded` 或 `new-window`，仅接受 HTTPS；建议先 dry-run，正式执行不要求 `--yes` |
 | 原地更新既有外链 URL | [`rabetbase menu external-link-update`](references/rabetbase-menu-external-link-update.md) | `write`；精确单 ID、URL-only；必须带旧 URL 与父级断言，先 dry-run，再复用参数正式执行 |
 | 修改任意类型菜单名称 | [`rabetbase menu rename`](references/rabetbase-menu-rename.md) | 精确单 ID、label-only；使用 `--expect-label` 防漂移，先 dry-run 并检查 before/after |
-| 注册前端子应用页面与菜单 | [`菜单树注册流程`](references/rabetbase-menu-sync.md) | 默认由 Agent 读取现有分组、规划并预演菜单树、引用共享资源、创建后回读；原有 `menu sync` 交互及批量路径保留兜底 |
+| 将本地页面或开发 URL 部署到平台、上线当前页面 | [部署本地子应用页面](guides/host-frontend-integration.md#部署本地子应用页面) | 先核实工程和路由，分别检查发布资源和目标菜单，只补齐该页面缺少的步骤 |
+| 注册前端子应用页面与菜单 | [`rabetbase menu sync`](references/rabetbase-menu-sync.md) | 只为明确指定的缺失路由新增 `procode` 菜单，按 `--paths` 预演并绑定 `appName`，不更新共享资源 |
 | 核查子应用资源版本 | [`rabetbase menu subapp-assets-status`](references/rabetbase-menu-subapp-assets-status.md) | 使用选中的菜单宿主与指定前端子应用，只读核查共享资源、菜单回退资源及优先级 |
-| 更新子应用共享资源 | [`rabetbase menu subapp-assets-update`](references/rabetbase-menu-subapp-assets-update.md) | `write`；按明确的 URL 列表更新指定菜单宿主中的一个既有子应用资源项，先 dry-run 获取配置摘要，正式写入时带回摘要并回读管理端 |
+| 配置子应用共享资源或升级版本 | [`rabetbase menu subapp-assets-update`](references/rabetbase-menu-subapp-assets-update.md) | 按完整 URL 列表预演、带指纹写入并回读。仅授权首次接入时使用 `--create-if-missing`，不注册菜单 |
 | 修改平台页面或菜单兜底资源 URL | [`rabetbase menu asset-update`](references/rabetbase-menu-asset-update.md) | `write`；用 ID/path 精确选目标或显式 `--all`，默认 patch 且保留加载模式，先 dry-run 再复用参数正式执行 |
 | 查看/管理开发角色 | [`rabetbase role list/detail/update/delete`](references/rabetbase-role-list.md) | 角色类型为 ADMIN/DEV/OWNER/CUSTOM；仅 CUSTOM 可改/删；当前不提供 create；输出 `scope: dev` |
-| 解析昵称/用户名到 userId | [`rabetbase role user-resolve`](references/rabetbase-role-user-resolve.md) | 基于租户成员目录；重名时列出候选 ID，再把选中的 ID 传给 `role user-add/user-remove --user <id>` |
-| 查询租户人员列表 | [`rabetbase tenant members-list --tenant-code <code>`](references/rabetbase-tenant-members-list.md) | 先校验当前账号所属租户，再返回全量人员；不分页、不输出邮箱/手机号/头像 |
+| 解析昵称/用户名到 userId | [`rabetbase role user-resolve`](references/rabetbase-role-user-resolve.md) | 支持名称片段搜索；从模糊或重名候选中选定账号，再把 ID 传给 `role user-add/user-remove --user <id>` |
 | 查询应用人员及角色列表 | [`rabetbase app members-list --appcode <code>`](references/rabetbase-app-members-list.md) | 按 userId 去重并聚合 `roles[]`；角色归属输出 `roleCode`，同时保留 ACTIVE/PENDING 状态 |
 | 把开发协作者加入/移出角色 | [`rabetbase role user-add / user-remove`](references/rabetbase-role-user-add.md) | 只改目标开发角色；OWNER 直接拒绝；`high-risk-write`，先 `--dry-run` |
 | 按 ID 删除菜单或目录树 | [`rabetbase menu delete`](references/rabetbase-menu-delete.md) | 精确删除空 folder/非 folder 叶子；非空 folder 显式 `--recursive`，计划按叶子优先批量提交并回读 |
@@ -408,23 +418,18 @@ const result = await client.bff.execute<DashboardData>({
 | 管理单条数据集关联关系 | [`rabetbase dataset relation-create/update/delete`](references/rabetbase-dataset-relation-mutations.md) | 单条关系写入；写入前用 `relations` 确认 `datasetCode + field` 关系事实，DB_TABLE 写入所需表名来自显式参数或物理表事实 |
 | 管理跨库数据集关联 | [`dataset cross-relation-list/create/update/delete`](references/rabetbase-dataset-cross-relations.md) | 不同连接的 DB_TABLE 逻辑关系；源端定位，更新/删除要求唯一匹配 |
 | 分析已有数据集的跨库关联 | [`db cross-analyze-start/status/latest`](references/rabetbase-db-cross-analyze.md) | 同一应用至少两个连接；先 dry-run，按原 planId 查询；结果用跨库关系 list 回读 |
-| 首次生成数据列表页 | [`rabetbase page generate-start --datasetcode <code>`](references/rabetbase-page-generate-start.md) | 提交或复用服务端异步任务 |
+| 标准页面生成 | [`rabetbase-page-generation` Skill](references/rabetbase-page-generate-start.md) | 根据业务需要生成 CustomJSX 页面 |
 | 创建自定义页面 | [`rabetbase page create --page-pattern BLANK --name "客户看板"`](references/rabetbase-page-create.md) | 综合操作页面优先使用 `ONEPAGE`，业务数据可视化使用 `DASHBOARD`，基础页面使用 `BLANK`；模板详情见 [`page-templates.md`](knowledge/custom-page/page-templates.md)，也可通过 `--page-dir` 创建完整页面；先 dry-run |
 | 查询自定义页面 | [`rabetbase page custom-list`](references/rabetbase-page-custom-list.md) | 返回页面 ID、页面名称、`pageUrl`（查看最新保存内容）、`runtimePageUrl`（始终可打开；未发布时显示错误提示）和 `editPageUrl`（打开编辑器） |
 | 查看自定义页面详情 | [`rabetbase page custom-detail --id <pageId>`](references/rabetbase-page-custom-detail.md) | 查询页面详情，`codeContent` 包含可修改后整体提交的完整页面文件 |
-| 更新自定义页面 | [`rabetbase page custom-update --id <pageId> --page-dir <dir>`](references/rabetbase-page-custom-update.md) | 以最新完整页面内容为基线更新，可参考 `BLANK`、`ONEPAGE` 或 `DASHBOARD` 的页面和交互模式；先 dry-run |
-| 发布自定义页面 | [`rabetbase page custom-publish --id <pageId>`](references/rabetbase-page-custom-publish.md) | `write`；发布当前保存内容，先 dry-run 并审阅预览 |
-| 查询数据列表页生成任务状态 | [`rabetbase page generate-status --datasetcode <code> --operation-id <id>`](references/rabetbase-page-generate-status.md) | 查询 job 状态，支持 `operationId` / `clientOperationId` |
-| 查询数据列表页生成任务状态 | [`rabetbase page generate-status --datasetcode <code> --task-id <id>`](references/rabetbase-page-generate-status.md) | 查询 job 状态；taskId 首选，operationId/clientOperationId 兼容。成功后仍读取数据列表页事实，未知状态不得自动重提 |
-| 查询数据列表页事实快照 | [`rabetbase page data-list-status --datasetcode <code>`](references/rabetbase-data-list-status.md) | 查询数据列表页四件套、残留页与菜单事实 |
+| 更新自定义页面 | [`rabetbase page custom-update --id <pageId> --expected-version <baseVersion> --page-dir <dir>`](references/rabetbase-page-custom-update.md) | 以最新完整页面内容为基线更新，可参考 `BLANK`、`ONEPAGE` 或 `DASHBOARD` 的页面和交互模式；先 dry-run |
+| 发布自定义页面 | [`rabetbase page custom-publish --id <pageId> --expected-version <reviewedVersion>`](references/rabetbase-page-custom-publish.md) | `write`；发布当前保存内容，先 dry-run 并审阅预览 |
 | 审计数据列表页关系绑定 | [`rabetbase page relation-audit --datasetcode <code>`](references/rabetbase-page-relation-binding.md) | 只读检查数据列表页 options 绑定是否匹配 `dataset relations` |
-| 同步已有数据列表页 | [`rabetbase page sync --datasetcode <code>`](references/rabetbase-page-sync.md) | 数据集字段变更后同步到关联数据列表页 |
-| 拉取数据列表页 schema 到本地 | [`rabetbase page pull --id <pageId>`](references/rabetbase-page-pull.md) | 写入 `.rabetbase/page/<appCode>/`，进入本地编辑工作流 |
-| 推送本地数据列表页 schema | [`rabetbase page push --id <pageId>`](references/rabetbase-page-push.md) | `LrSmartJsx` 只维护 `render.source`，CLI 写前生成 `render.value`；推送后自动回拉 canonical schema 覆盖本地 |
+| 拉取数据列表页 schema 到本地 | [`rabetbase page pull --id <pageId>`](references/rabetbase-page-pull.md) | 写入 `.rabetbase/page/<appCode>/`，用于核对页面结构与字段绑定 |
+| 整页写入 | [`rabetbase-page-generation` Skill](references/rabetbase-page-push.md) | 回读 CustomJSX 页面完整文件后更新；旧标准页在原页面编辑器维护 |
 | 恢复已删除页面 | [`rabetbase page restore --id <pageId>`](references/rabetbase-page-restore.md) | 支持 `DATA_LIST|CUSTOM` 自动识别；跨类型同 ID 时显式传 `--page-type` |
 | 数据库连接（dblink）/ 测连 / 结构分析 | [`rabetbase db list`](references/rabetbase-db-list.md) 起 | **`id`**、**trace/plan id** 与“终态 + 复跑 diff”完成口径见 [database-connection-workflow.md](guides/database-connection-workflow.md)；各子命令见 `references/rabetbase-db-*.md` |
-| 独立部署应用范围补偿同步 | [`rabetbase deployment sync-all`](references/rabetbase-deployment-sync-all.md) | 管理员首次初始化、历史回填或故障恢复时使用；`write`，只提交 appCode；在停止编辑的安静窗口执行，保存 jobId 后查询状态，结果未知时用 `sync-jobs` 恢复任务事实，不自动重提；不是精确镜像 |
-| 升级 API 客户端源码结构并刷新模型 | [`rabetbase project upgrade`](references/rabetbase-project-upgrade.md) → [`rabetbase api pull`](references/rabetbase-api-pull.md) → [`sdk-client-generation.md`](guides/sdk-client-generation.md) | `project upgrade` 迁移稳定入口，`api pull` 只刷新 Dataset 模型事实 |
+| 更新 API 客户端源码结构并刷新模型 | [比对最新模板](references/rabetbase-project-upgrade.md) → [`rabetbase api pull`](references/rabetbase-api-pull.md) → [`sdk-client-generation.md`](guides/sdk-client-generation.md) | 参考工程提供稳定入口；模型事实从本工程所选应用拉取 |
 | 查看生成的 API 模型 | [`rabetbase api list`](references/rabetbase-api-list.md) | 列出已生成的数据模型 |
 | 查看现有 SQL | [`rabetbase sql list --name "xxx"`](references/rabetbase-sql-list.md) | 分页，按名称过滤；默认查当前决议到的单个应用 |
 | 查看 SQL 详情 | [`rabetbase sql detail --sqlcode xxx`](references/rabetbase-sql-detail.md) | 含完整 SQL 内容和参数定义 |
@@ -448,7 +453,6 @@ const result = await client.bff.execute<DashboardData>({
 | 列出已配置应用 | [`rabetbase app list`](references/rabetbase-app-list.md) | 默认合并视图；`--global` / `--project` 限定单层；`items[].named`、`meta` 见 reference |
 | 发现平台可访问应用 | `rabetbase app list --remote` | 查询当前登录账号在平台上的应用目录，不修改本地配置 |
 | 查询应用人员及角色归属 | [`rabetbase app members-list --appcode <code>`](references/rabetbase-app-members-list.md) | 全量只读；按 userId 去重，角色归属聚合到 `roles[]` |
-| 查询租户人员 | [`rabetbase tenant members-list --tenant-code <code>`](references/rabetbase-tenant-members-list.md) | 全量只读；租户必须属于当前账号 |
 | 查看 app 服务帮助 | `rabetbase app` | 只显示 `app` 子命令帮助，不等价于 `app list` |
 | 绑定当前目录到应用 | [`rabetbase workspace init --appcode <code>`](references/rabetbase-workspace.md) | 首次绑定；单应用自动选中且不写 `defaultApp`；与只处理国家/地区及 Domain 的 `config init` 不同 |
 | 切换当前工作目录默认应用 | [`rabetbase workspace use --app <name>`](references/rabetbase-workspace.md) | 持久修改当前目录 defaultApp |
@@ -459,22 +463,19 @@ const result = await client.bff.execute<DashboardData>({
 
 ## 命令分组
 
-> **执行前必做：** 从下表定位到命令后，务必先阅读对应命令的 reference 文档，再调用命令。
-
 | 命令分组 | 说明 |
 |----------|------|
 | Quick Start | [`init`](references/rabetbase-init.md) |
-| Project | [`create`](references/rabetbase-project-create.md) / [`domain-routing-sync`](references/rabetbase-project-domain-routing-sync.md) / [`upgrade`](references/rabetbase-project-upgrade.md) |
+| Project | [`create`](references/rabetbase-project-create.md) / [`upgrade`](references/rabetbase-project-upgrade.md) |
 | Workspace | [`workspace init` / `workspace use` / `workspace add` / `workspace remove`](references/rabetbase-workspace.md) |
-| Run Scripts | [`run`](references/rabetbase-run.md) |
-| Authentication | [`auth login`](references/rabetbase-auth-login.md) / [`auth logout`](references/rabetbase-auth-logout.md) |
+| Authentication | [`auth login`、`device`、`status`、`info`](references/rabetbase-auth-login.md) / [`auth logout`](references/rabetbase-auth-logout.md) |
 | User Accounts | [`feishu-bind / dingding-sandbox-bind`](references/rabetbase-user-account.md) |
 | Self Update | [`update`](references/rabetbase-update.md) |
 | Schema | [`schema` / `schema export`](references/rabetbase-schema.md) |
 | Diagnostics | [`doctor`](references/rabetbase-doctor.md) |
 | Platform Issue | [`report`](references/rabetbase-issue-report.md) |
 | File | [`upload` / `query-url`](references/rabetbase-file.md) |
-| Configuration | [`config set/get/list/delete`](references/rabetbase-config.md) |
+| Configuration | [`config init/migrate/set/get/list/delete`](references/rabetbase-config.md) |
 | Runtime App Config Management | [`app-config list/get/set/delete`](references/rabetbase-app-config.md) |
 | Instant API Policy | [`instant-api-policy init/current/pull/validate/publish/revisions/revision/rollback`](references/rabetbase-instant-api-policy.md) |
 | Company Knowledge Base | [`kb list/detail/search/create/update/delete/import/import-status/import-resume`](references/rabetbase-kb.md) |
@@ -484,13 +485,11 @@ const result = await client.bff.execute<DashboardData>({
 | Notification Configuration | [`notification config-list`](references/rabetbase-notification-config-list.md) / [`notification config-create`](references/rabetbase-notification-config-mutations.md) / [`notification config-update`](references/rabetbase-notification-config-mutations.md) / [`notification config-delete`](references/rabetbase-notification-config-mutations.md) |
 | Approval Flow | [`validate/list/detail/create/update/publish`](references/rabetbase-flow-commands.md) / [`runtime-user-search/runtime-role-list/runtime-role-user-list`](references/rabetbase-flow-resources.md) |
 | Roles | [`list`](references/rabetbase-role-list.md) / `detail` / `update` / `delete` / [`user-resolve`](references/rabetbase-role-user-resolve.md) / [`user-add` / `user-remove`](references/rabetbase-role-user-add.md) |
-| Tenant Members | [`tenant members-list`](references/rabetbase-tenant-members-list.md)（当前账号所属租户的全量人员目录） |
-| app commands | [`detail`](references/rabetbase-app-detail.md)（按需读取平台 `vipDeploy`，不缓存到配置）/ [`list`](references/rabetbase-app-list.md)（只读应用事实；平台目录用 `list --remote`）/ [`members-list`](references/rabetbase-app-members-list.md)（应用人员及角色归属）。登记/移除应用改用 `workspace add` / `workspace remove` |
+| app commands | [`list`](references/rabetbase-app-list.md)（本地登记；平台目录用 `list --remote`）/ [`detail`](references/rabetbase-app-detail.md)（所选应用的基本信息和发布状态）/ [`members-list`](references/rabetbase-app-members-list.md)（应用人员及角色归属）。登记/移除应用改用 `workspace add` / `workspace remove` |
 | dataset commands | [`list`](references/rabetbase-dataset-list.md) / [`detail`](references/rabetbase-dataset-detail.md) / [`delete`](references/rabetbase-dataset-delete.md) / [`restore`](references/rabetbase-dataset-restore.md) / [`user-deleted-field-list`](references/rabetbase-dataset-user-deleted-field-list.md) / [`field-restore`](references/rabetbase-dataset-field-restore.md) / [`design-context/validate/start/status`](references/rabetbase-dataset-design.md) / [`rename`](references/rabetbase-dataset-rename.md) / [`field-update`](references/rabetbase-dataset-field-update.md) / [`extend-update`](references/rabetbase-dataset-extend-update.md) / [`business-group-update`](references/rabetbase-dataset-business-group-update.md) / [`operations`](references/rabetbase-dataset-operations.md) / [`relations`](references/rabetbase-dataset-relations.md) / [`relation-audit`](references/rabetbase-dataset-relation-audit.md) / [`relation-create/update/delete`](references/rabetbase-dataset-relation-mutations.md) |
-| Data List Page commands | [`generate-start`](references/rabetbase-page-generate-start.md) / [`generate-status`](references/rabetbase-page-generate-status.md) / [`data-list-status`](references/rabetbase-data-list-status.md) / [`relation-audit`](references/rabetbase-page-relation-binding.md) / [`sync`](references/rabetbase-page-sync.md) / [`pull`](references/rabetbase-page-pull.md) / [`push`](references/rabetbase-page-push.md) |
+| Data List Page commands | [`relation-audit`](references/rabetbase-page-relation-binding.md) / [`pull`](references/rabetbase-page-pull.md) |
 | Custom Page commands | [`create`](references/rabetbase-page-create.md) / [`custom-list`](references/rabetbase-page-custom-list.md) / [`custom-detail`](references/rabetbase-page-custom-detail.md) / [`custom-update`](references/rabetbase-page-custom-update.md) / [`custom-publish`](references/rabetbase-page-custom-publish.md) |
 | Database Connections (`db`) | [`list`](references/rabetbase-db-list.md) / [`detail`](references/rabetbase-db-detail.md) / [`create`](references/rabetbase-db-create.md) / [`update`](references/rabetbase-db-update.md) / [`delete`](references/rabetbase-db-delete.md) / [`test`](references/rabetbase-db-test.md) / [`analyze`](references/rabetbase-db-analyze.md) / [`cross-analyze-start/status/latest`](references/rabetbase-db-cross-analyze.md) / [`tables`](references/rabetbase-db-tables.md) / [`diff`](references/rabetbase-db-diff.md) / [`diff-refresh-start/status`](references/rabetbase-db-diff-refresh.md) |
-| Deployment | [`sync-all` / `sync-status` / `sync-jobs`](references/rabetbase-deployment-sync-all.md)（管理员初始化、回填与恢复） |
 | api commands | [`pull`](references/rabetbase-api-pull.md) / [`list`](references/rabetbase-api-list.md) |
 | sql commands | [`list`](references/rabetbase-sql-list.md) / [`detail`](references/rabetbase-sql-detail.md) / [`create`](references/rabetbase-sql-create.md) / [`status`](references/rabetbase-sql-status.md) / [`pull`](references/rabetbase-sql-pull.md) / [`push`](references/rabetbase-sql-push.md) / [`delete`](references/rabetbase-sql-delete.md) / [`validate`](references/rabetbase-sql-validate.md) / [`exec`](references/rabetbase-sql-exec.md) |
 | bff commands | [`list`](references/rabetbase-bff-list.md) / [`detail`](references/rabetbase-bff-detail.md) / [`logs`](references/rabetbase-bff-logs.md) / [`create`](references/rabetbase-bff-create.md) / [`status`](references/rabetbase-bff-status.md) / [`pull`](references/rabetbase-bff-pull.md) / [`push`](references/rabetbase-bff-push.md) / [`delete`](references/rabetbase-bff-delete.md) |
@@ -522,8 +521,7 @@ const result = await client.bff.execute<DashboardData>({
 | ----------------------- | -------------------------------------- | -------------------------------------------------------------- |
 | **`--format compress`** | **AI / 脚本优先**                      | 与 `json` **语义相同**，**单行紧凑**、无缩进换行，显著省 token |
 | `--format json`         | 程序解析、调试                         | 同上信封，**缩进**，便于人工阅读                               |
-| `--format pretty`       | 人类阅读（未指定 format 时的常见默认） | 非 JSON 的彩色文本                                             |
-| `--format table`        | 列表数据                               | 表格                                                           |
+| `--format pretty`       | 人类阅读                               | 非 JSON 的彩色文本                                             |
 
 **`--jq '<expr>'`**（全局）：仅配合 **`json` 或 `compress`**；对**最终打印的整段 JSON**执行 jq（表达式作用在信封上，例如取 `data` 内字段用 `.data.xxx`）。**jq 可执行文件**按 **`JQ_PATH` → CLI 内置 sidecar jq → `PATH` 上的 jq** 的顺序解析。若显式设置了 **`JQ_PATH`**，它必须指向一个真实可执行文件；否则命令会直接报错，不会静默回退。
 
@@ -549,13 +547,12 @@ const result = await client.bff.execute<DashboardData>({
 
 - CLI 生成的页面顶部注释必须保留，追加说明用 `@modified`
 - 页面组件设置 `displayName`
-- 写页面前必须 `dataset detail` 确认字段和关系
-- 禁止 emoji、AI 味文案、感叹号、花哨颜色；文案简洁专业
-- 图标用 `@ant-design/icons`，颜色用 AntD token
+- 页面接入数据集时，用 `dataset detail` 核对实际字段和关系
+- 遵循[前端开发指南](guides/frontend-development.md)和目标应用的设计规范
 
 ## 深入指南
 
-**文档分层**：`references/` 按 **单条 CLI 命令**（执行前先读对应页）；`guides/` 按 **横切主题**（工作流、数据访问、前后端规范）。二者配合 SKILL 正文渐进披露。
+**文档分层**：`references/` 按 **单条 CLI 命令**；`guides/` 按 **横切主题**（工作流、数据访问、前后端规范）。二者配合 SKILL 正文渐进披露。
 
 以下 guide 提供详细说明、示例与边界情况：
 

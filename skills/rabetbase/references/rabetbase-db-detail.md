@@ -5,7 +5,7 @@
 ## 何时用
 
 - 已用 `db list` 拿到 `id`，需要比列表更全的字段
-- 读取 `tableCount` 作为连接规模事实；不再用它决定是否先刷新差异结果
+- 读取 `tableCount` 判断连接规模；差异刷新按[数据库连接工作流](../guides/database-connection-workflow.md)执行
 - 需要当前 **`latestAnalysisTraceId`** 查询最新分析状态；取消已知任务时仍使用正在跟踪的原 planId
 
 ## 命令

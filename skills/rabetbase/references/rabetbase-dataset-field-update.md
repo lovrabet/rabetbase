@@ -98,9 +98,8 @@ rabetbase dataset field-update \
 
 - 命令读取平台 `get-driven-data` 原始结构，按 `fields[].name` 精确定位字段。
 - 命令只使用 `--code` 定位 Dataset，保持 AI First 协议标识清晰且可复现。
-- 非 `--dry-run` 且确有变化时，命令通过 `/smartapi/dataset/update-driven-data` 提交完整 driven data。
-- V2 后端保存链路会触发关联页面更新；CLI 不额外调用 `rabetbase page sync`。
-- 页面仍未生效时，再按页面状态单独处理 `page sync`、页面保存或发布。
+- 非 `--dry-run` 且确有变化时，命令通过 `/dataset/v1/update-driven-data` 提交完整 driven data。
+- 保存后回读字段和关联页面。已有标准页的绑定在原页面编辑器核对。
 
 ## 提示
 

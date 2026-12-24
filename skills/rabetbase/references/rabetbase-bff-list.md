@@ -26,7 +26,7 @@ rabetbase bff list --name getUserInfo --format json
 多应用模式下：
 - 不加 `--app` / `--appcode`：遍历所有已配置应用，依次列出各应用的 Backend Function
 - 加 `--app <name>`：仅列出指定应用的 Backend Function
-- 加 `--appcode <code>`：反查到对应 app profile，使用其 cookie/env
+- 加 `--appcode <code>`：反查到对应 app profile，使用其 accessKey/env
 
 ```bash
 # 仅列出 order 应用的 Backend Function

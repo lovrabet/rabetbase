@@ -12,7 +12,7 @@ create 使用来源和目标 datasetCode 描述关系两端。relation-update �
 - 关系缺失时使用 `relation-create --dry-run` 预览；展示字段或支持的关系属性不符合预期时使用 `relation-update --dry-run` 预览。
 - 正式写入后 CLI 会自动回读关系事实验证结果；如果后端调用返回但关系未创建、未更新或未删除，命令会失败，不要把这种失败当作已落库。
 - `relation-update` 可覆盖关系两端字段，但执行前必须通过 `--dry-run` 核对合并后的完整关系对象，避免把关系移动到错误的数据集或字段。
-- 不要把关系写入、页面审计和 `page sync` 混成“一键修复”。关系事实修正后，再重新执行 `page relation-audit`，页面仍需同步时再走 `page sync --dry-run`。
+- 关系事实修正后，重新执行 `page relation-audit`。若已有标准页的绑定仍有差异，在原页面编辑器修改，再回读核对。
 
 ## 命令
 
@@ -97,7 +97,7 @@ rabetbase dataset relation-delete --appcode <appCode> --relation-id <relationId>
   "dryRun": false,
   "backend": {
     "method": "POST",
-    "path": "/smartapi/question/er-config/cli/erCreate"
+    "path": "/question/v1/er-config/erCreate"
   },
   "verification": {
     "verified": true,

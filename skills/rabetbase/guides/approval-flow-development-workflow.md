@@ -53,7 +53,7 @@
 2. 对每个准备绑定的页面执行 `rabetbase page custom-detail --id <pageId> --format compress`，以 `data.status` 判断当前保存内容是否已经发布。
 3. 只有 `data.status === "FORMAL"` 时，才允许把该页面返回的完整 `runtimePageUrl` 填入 `flowJson.startPath`、`APPROVAL.path` 或 `END.path`。
 4. `data.status` 不是 `FORMAL` 时，不得先填写候选 URL，也不得继续创建或更新包含该导航字段的 FlowConfig；返回 `NEEDS_USER_CONFIRMATION`，向用户说明页面尚未发布并询问是否先发布。
-5. 用户同意发布后，先执行 `page custom-publish --id <pageId> --dry-run` 并展示预览，取得明确确认后正式发布；只有回读 `data.after.status === "FORMAL"` 后，才使用发布响应中的 `runtimePageUrl` 填写导航字段。用户不同意发布时保持对应字段缺失。
+5. 用户同意发布后，先执行 `page custom-publish --id <pageId> --expected-version <reviewedVersion> --dry-run` 并展示预览，取得明确确认后正式发布；只有回读 `data.after.status === "FORMAL"` 后，才使用发布响应中的 `runtimePageUrl` 填写导航字段。用户不同意发布时保持对应字段缺失。
 
 以上是 Skill 的远端事实门禁；本地 `flow validate` 只校验导航字段是否为非空字符串，不能替代页面发布状态检查。
 
@@ -80,7 +80,7 @@
 2. 将所有选中项写入外层 `pageIds`。一个流程可绑定不同数据集的页面；同一数据集的不同页面也可绑定不同流程。不能只取数组首项，不能通过 `datasetCode` 给同数据集所有页面隐式绑定。
 3. 已知真实页面 ID 可以直接 create，无需先创建空草稿。只有需要先取得 ID 再筛可绑定页面时，才先保存未绑定的合法图，再查询并 update。空 `nodes/edges` 不能保存；START → END 虽可保存但会直接结束，不能交付为已配置人工审批。
 4. 编辑先 `flow detail --id <flow-id>` 核对原绑定。省略页面字段保留原绑定；显式数组替换全部，`[]` 清空全部。先 dry-run 审阅 `pageBindings.before/after/added/removed`，有新增或移除页面时，正式 update 携带从该预览取得的 `--expected-page-ids '<原数组 JSON>'`。绑定集合未变、仅改节点时不要求该参数。不匹配时重新查询并审阅，不自行覆盖并发修改。
-5. 在 `menu list` 中核对选中页面的有效入口。发布只标记明确绑定页面已有菜单为 `process`，不会创建页面或菜单，也不会补业务数据的审批字段。无真实 CREATE 页面时先按 [标准页面生成](../references/rabetbase-page-generate-start.md) 查询 `page data-list-status`：允许生成时预览，再按授权范围 `generate-start --apply` 并跟进原任务和完整页面组；`manualResolutionRequired` 或冲突时先处理事实，不盲目重生成。该入口生成包含 CREATE 的 CRUD 页面组，不接受 `--page-type CREATE`。完成后重新 `flow page-list` 取真实 CREATE ID，不用自定义页面导航地址代替 `pageIds`。
+5. 在 `menu list` 中核对选中页面的有效入口。发布只标记明确绑定页面已有菜单为 `process`。缺少标准 CREATE 页面时，先用 `dataset detail` 核对 relatedPages 中未删除的页面类型，再在支持标准页的页面编辑器准备目标，用 `flow page-list` 核实可绑定的真实 CREATE ID。专项 Skill 创建的 CustomJSX 页面及导航地址不能作为标准 CREATE 页面 ID。
 6. 交付可运行表单审批时必须至少绑定一个有效页面。仅保存未绑定草稿时明确交付范围，不能因为服务端允许发布就描述为可发起。
 7. 生成或修改运行页面时，必须阅读 [表单创建与显式启动](form-flow-start.md)。仅 `FORM_FLOW` 页面先保存业务记录，再使用本次实际 `pageId/dataId` 发起；`datasetCode` 仅在启动接口无法从实际页面解析主标准表单时按已确认值传入，普通 create 仍必须指向实际目标模型且不自动发起审批。`INDEPENDENT_FLOW` / `CUSTOM_PAGE` 合同不变。
 
@@ -191,7 +191,7 @@ rabetbase flow update --id <flow-id> --file .rabetbase/flows/purchase.json --exp
 # 已发布定义更新后，需要再按新建路径的 publish/detail 步骤发布和核验
 ```
 
-`flow create` 和 `flow publish` 成功后都会返回当前环境对应的 `data.flowUrl`，并在成功消息中附上同一地址。Agent 应直接使用该字段交付可打开的设计态流程页面，不自行猜测域名或路径；daily、production、国家/地区节点及独立部署由 CLI 当前路由配置决定。
+`flow create` 和 `flow publish` 成功后都会返回当前环境对应的 `data.flowUrl`，并在成功消息中附上同一地址。Agent 应直接使用该字段交付可打开的设计态流程页面，不自行猜测域名或路径；地址由当前生效的连接配置决定。
 
 不要根据本地文件中的遗留 `id` 或 `appCode` 决定提交目标。流程 ID 来自命令参数，应用编码来自当前工作区或显式 CLI app 选择。
 

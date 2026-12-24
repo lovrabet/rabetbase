@@ -29,7 +29,7 @@ rabetbase flow list \
   --format compress
 ```
 
-调用 `POST /smartapi/flow/page`。输出 `data.flows` 和分页信息，保留后续 detail/update/publish 所需的服务端 `id`。
+调用 `POST /flow/v1/page`。输出 `data.flows` 和分页信息，保留后续 detail/update/publish 所需的服务端 `id`。
 
 ## page-list
 
@@ -48,7 +48,7 @@ rabetbase flow detail --id <flow-id> --output .rabetbase/flows/purchase.json
 rabetbase flow detail --id <flow-id> --output <path> --force
 ```
 
-调用 `POST /smartapi/flow/detail`。控制台结果保留服务端定义；`--output` 会重新投影、校验并规范化为可移植 FlowConfig。包含当前不支持的自定义表单字段时只读 detail 仍成功，但 `--output` 明确失败，避免生成丢配置文件。目标已存在时必须显式 `--force`，写入使用原子替换。
+调用 `POST /flow/v1/detail`。控制台结果保留服务端定义；`--output` 会重新投影、校验并规范化为可移植 FlowConfig。包含当前不支持的自定义表单字段时只读 detail 仍成功，但 `--output` 明确失败，避免生成丢配置文件。目标已存在时必须显式 `--force`，写入使用原子替换。
 
 ## create
 
@@ -57,7 +57,7 @@ rabetbase flow create --file <path> --dry-run --format compress
 rabetbase flow create --file <path> --format compress
 ```
 
-调用 `POST /smartapi/flow/create`。提交前强制 normalize + validate。请求体只包含外层可写字段、当前工作区 `appCode` 和最小 `flowJson`；文件中的遗留 `id`、`appCode`、状态和部署字段不会提交。
+调用 `POST /flow/v1/create`。提交前强制 normalize + validate。请求体只包含外层可写字段、当前工作区 `appCode` 和最小 `flowJson`；文件中的遗留 `id`、`appCode`、状态和部署字段不会提交。
 
 创建成功后返回 `data.flowUrl`，成功消息也会附上该地址。地址由当前 CLI 环境和 App Domain 自动生成，例如 daily 环境为 `https://app.daily.lovrabet.com/web-app/app/<appCode>/data/workflow?workflowId=<id>`；不要写死 daily 或 production 域名。
 
@@ -78,7 +78,7 @@ rabetbase flow update --id <flow-id> --file <path> --format compress
 rabetbase flow update --id <flow-id> --file <path> --expected-page-ids '[101,102]' --format compress
 ```
 
-调用 `POST /smartapi/flow/update`。目标 id 只取自 `--id`，不信任文件内字段。服务端对已发布流程的修改限制原样作为远程错误返回。
+调用 `POST /flow/v1/update`。目标 id 只取自 `--id`，不信任文件内字段。服务端对已发布流程的修改限制原样作为远程错误返回。
 
 显式绑定更新先查询详情。dry-run 返回真实 `before` 和 `pageBindings.before/after/added/removed`，可不传预期数组；有新增或移除页面时正式执行须 `--expected-page-ids '<JSON数组>'` 与刚读取的原绑定按集合相符，`[]` 表示预期原来无绑定。缺失、非法或不匹配时不发更新请求，重新读取并审阅变化。该参数仅用于 CLI 提交前检查，不发送给后端，也不提供服务端原子 CAS；读写间仍可能并发变化。省略绑定字段的 update 保留原绑定；显式数组与原集合一致、仅修改节点时也不要求该参数。
 
@@ -91,7 +91,7 @@ rabetbase flow publish --id <flow-id> --dry-run --format compress
 rabetbase flow publish --id <flow-id> --format compress
 ```
 
-调用 `POST /smartapi/flow/publish`，风险为普通 `write`。`--dry-run` 不发请求，建议正式执行前先审阅预演结果。SmartCode 同步返回发布结果，成功响应即为该命令的完成口径。
+调用 `POST /flow/v1/publish`，风险为普通 `write`。`--dry-run` 不发请求，建议正式执行前先审阅预演结果。SmartCode 同步返回发布结果，成功响应即为该命令的完成口径。
 
 发布成功后同样返回 `data.flowUrl` 并写入成功消息。Agent 应优先使用该结构化字段向用户提供流程页面地址。
 

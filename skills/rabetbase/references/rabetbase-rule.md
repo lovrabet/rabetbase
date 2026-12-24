@@ -9,7 +9,7 @@
 
 ## 服务端合同边界
 
-- 使用 `kbServiceDomain` 与开发者 Cookie：`POST /api/knowledge-base/company/rules/get-by-title`，JSON body 为 `{appCode,title:"RULES"|"DATABASE"}`，随后 POST /api/knowledge-base/company/rules/create 或 update；写入携带 CSRF marker，只明确 404/306 NOT_FOUND 表示未配置。
+- 使用 `kbServiceDomain` 与用户 AccessKey：`POST /api/knowledge-base/company/rules/get-by-title`，JSON body 为 `{appCode,title:"RULES"|"DATABASE"}`，随后 POST /api/knowledge-base/company/rules/create 或 update；只有明确 404/306 NOT_FOUND 表示未配置。
 - 文件名映射为 `scope=rules` 下的规范标题：`rules -> RULES`、`database -> DATABASE`。
 - 不开放任意 scope、标题、重命名或删除，也不调用 admin 列表接口模拟规则管理。
 - CLI 验证持久化结果；规则运行时只在互斥的 context scope 中消费。DB Agent 只消费 `DATABASE.md`、不消费 `RULES.md`；页面、API 等研发 Agent 只消费 `RULES.md`、不消费 `DATABASE.md`。

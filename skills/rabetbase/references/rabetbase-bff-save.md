@@ -1,63 +1,9 @@
-# bff save（已退出主工作流）
+# 保存 Backend Function
 
-> `bff save` 不再作为当前 CLI 的主工作流命令使用。
->
-> Agent 看到旧文档、旧脚本或用户口头提到 `bff save` 时，统一迁移到下面这套流程：
->
-> - 本地创建：`rabetbase bff create`
-> - 查看状态：`rabetbase bff status`
-> - 预览上传：`rabetbase bff push --dry-run`
-> - 推送远端：`rabetbase bff push`
-> - 拉取远端：`rabetbase bff pull`
-> - 删除脚本：`rabetbase bff delete --yes --target ...`
+遇到 `bff save` 的调用时，先确认目标是新建脚本还是更新已有脚本。
 
-## 迁移规则
+- 新建脚本使用 [bff create](rabetbase-bff-create.md) 生成本地文件，再编辑脚本。
+- 更新已有脚本先用 `rabetbase bff status` 核对本地修改，按需用 `rabetbase bff pull` 拉取目标脚本。发生冲突时按[冲突处理](../guides/conflict-detection.md)核对两侧内容。
+- 保存到远端前，用 `rabetbase bff push --type <type> --name <name> --dry-run` 核对目标。在写入授权范围内执行同一条命令并去掉 `--dry-run`，按 [bff push](rabetbase-bff-push.md) 核对上传结果。删除脚本使用 [bff delete](rabetbase-bff-delete.md)。
 
-### 旧“新建并保存”
-
-旧思路：
-
-```bash
-rabetbase bff save --file ./scripts/getUserInfo.js --name getUserInfo --format json
-```
-
-迁移为：
-
-```bash
-rabetbase bff create --type ENDPOINT --name getUserInfo --format json
-# 编辑 .rabetbase/bff/<appCode>/ENDPOINT/getUserInfo.js
-rabetbase bff push --dry-run --format json
-rabetbase bff push --format json
-```
-
-### 旧“更新已有脚本”
-
-旧思路：
-
-```bash
-rabetbase bff save --file ./scripts/getUserInfo.js --id 42 --yes --format json
-```
-
-迁移为：
-
-```bash
-rabetbase bff pull --format json
-# 编辑同步目录中的本地文件
-rabetbase bff status --format json
-rabetbase bff push --dry-run --format json
-rabetbase bff push --format json
-```
-
-## Agent 规则
-
-- 不要再基于 `bff save` 设计新流程
-- 如果用户只是沿用旧术语，先解释“推荐路径是 `bff create + bff push`”，然后直接按新流程执行
-- 如果用户贴出历史脚本，优先帮他改造成 `create/push/pull/status/delete`
-
-## 参考
-
-- [SKILL.md](../SKILL.md)
-- [bff-creation-workflow.md](../guides/bff-creation-workflow.md)
-- [conflict-detection.md](../guides/conflict-detection.md)
-- [rabetbase-bff-create.md](./rabetbase-bff-create.md)
-- [rabetbase-bff-push.md](./rabetbase-bff-push.md)
+完整开发流程见 [Backend Function 创建与发布](../guides/bff-creation-workflow.md)。

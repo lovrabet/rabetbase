@@ -44,7 +44,9 @@ rabetbase api list --format json
 多应用模式下：
 - **不加 `--app` / `--appcode`**：遍历已配置应用（默认仅 **项目** `apps`；需包含全局合并进来的应用时加 **`--global`**）
 - **加 `--app <name>`**：仅列出指定应用的模型
-- **加 `--appcode <code>`**：反查到对应 app profile，使用其 cookie/env
+- **加 `--appcode <code>`**：反查到对应 app profile，使用其 accessKey/env
+- 批量请求先检查全部目标是否已配置 AK。每个目标优先使用自己的 AK。项目内的应用依次回退到项目顶层 AK、环境变量、全局顶层 AK。通过 `--global` 加入且仅在全局定义的应用直接回退到环境变量、全局顶层 AK。各应用使用自己的环境和 Studio 路由，显式 `--env` 应用于全部目标。
+
 
 `inherit` 不是受支持的配置项；`--global` 始终显式读取全局和项目双层 apps。
 
@@ -54,5 +56,5 @@ rabetbase api list --format json
 
 ## 前置条件
 
-- 已完成 `rabetbase auth` 登录
+- 已配置 CLI 用户 AccessKey
 - 已配置 appcode（单应用或多应用）

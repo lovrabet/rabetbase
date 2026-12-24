@@ -1,6 +1,6 @@
 # rabetbase app members-list
 
-列出当前解析应用的完整人员清单，并将服务端角色分组整理为按 userId 去重的人员视图。只读，需要认证和 App Code。
+列出当前解析应用的完整人员清单，并将服务端角色分组整理为按完整字符串 `userId` 去重的人员视图。只读，需要认证和 App Code。
 
 ## 命令
 
@@ -22,7 +22,7 @@ rabetbase app members-list --appcode app-example --format compress
     "appCode": "app-example",
     "items": [
       {
-        "userId": 100,
+        "userId": "000100",
         "username": "alice",
         "displayName": "Alice",
         "status": "ACTIVE",
@@ -51,7 +51,7 @@ rabetbase app members-list --appcode app-example --format compress
 
 ## 失败路径
 
-- 未登录：先执行 `rabetbase auth login`。
+- 缺少认证时，设置 `RABETBASE_ACCESS_KEY` 后执行 `rabetbase auth info`。
 - 缺少 App Code：在工作区绑定应用，或显式传 `--appcode` / `--app`。
 - 当前账号无应用权限：保留服务端权限错误，不把错误解释为空列表。
 - 网络异常或服务端错误：保留 CLI 结构化错误。
@@ -60,7 +60,6 @@ rabetbase app members-list --appcode app-example --format compress
 
 ## 参考
 
-- [租户人员列表](rabetbase-tenant-members-list.md)
 - [应用列表](rabetbase-app-list.md)
 - [角色列表](rabetbase-role-list.md)
 - [SKILL.md](../SKILL.md)

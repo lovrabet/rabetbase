@@ -23,21 +23,21 @@ rabetbase doctor check
 | Config Files | 全局和项目级配置文件路径 |
 | Config JSON | 分别检测全局/项目配置文件是否为**合法 JSON**；非法时标红并给出解析错误（常见于尾随逗号、注释等，会导致该侧配置在合并时被忽略） |
 | Country/Region Configuration | 检查项目、全局和各 app profile 的 `region`；显式未知值会标明来源与修复位置 |
-| Merged Config | 合并后的所有配置项（appCode / env / cookie / apiDir 等） |
+| Merged Config | 合并后的所有配置项（appCode / env / accessKey 配置状态 / riskLevel 等） |
 | Apps | 多应用模式下的应用列表及各自显式或继承的 `region` |
-| API Endpoints | 最终生效的 region 与域名（user / api / runtime / skill / kb / app）；KB 管理与 search 共用 SmartCode Java origin |
-| Auth | 登录状态及 cookie 有效性 |
+| Connection Endpoints | 生效的 region 与服务基址，包括 `studioDomain`、`runtimeDomain` 和知识库使用的 `kbServiceDomain`；本地回调与证书地址单独列出 |
+| Auth | 用户 AccessKey 配置及身份验证状态 |
 
 ## 典型场景
 
 ```bash
-# 独立部署后，验证域名是否正确
+# 核对当前生效的服务地址
 rabetbase doctor
-# 查看 API Endpoints 是否为自定义域名
+# 检查 Connection Endpoints 中的服务基址和挂载路径是否符合预期
 
 # 认证失效时，查看 Auth 状态
 rabetbase doctor
-# 如果显示 Expired → 重新 run rabetbase auth
+# 核对当前服务地址与用户 AccessKey，再执行 rabetbase auth info
 
 # 多应用配置混乱时，查看 Merged Config
 rabetbase doctor
@@ -50,14 +50,4 @@ rabetbase doctor
 # Skill 缺失、版本不一致或内容被修改时
 rabetbase doctor
 rabetbase cli-skill install
-```
-
-## 独立部署场景
-
-如果 Lovrabet 部署在自定义域名下，先通过 `rabetbase config set` 配置域名，再用 `doctor` 验证：
-
-```bash
-rabetbase config set apiDomain https://custom-api.example.com --global
-rabetbase doctor
-# API Endpoints 应显示自定义域名
 ```

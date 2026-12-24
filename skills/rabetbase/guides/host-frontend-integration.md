@@ -11,16 +11,28 @@
 | 产品对象 | 定位与操作入口 |
 | --- | --- |
 | 前端子应用 | 按宿主 appCode + appName 定位共享资源；需要注册本地页面路由时使用 `menu sync`，保留菜单分组与绑定 |
-| 数据列表页（DATA_LIST） | `page generate-start` 发起异步生成，生成流程自动创建菜单入口；通过 `page generate-status` 跟进任务，以 `page data-list-status` 核对页面组及对应菜单，无需额外绑定 appName 或用 `menu sync` 注册菜单 |
+| 数据列表页（DATA_LIST） | 使用 `dataset detail` 定位已有页面，用 `menu list` 核对入口 |
 | 自定义页面（CUSTOM） | `page create` 同时创建页面与菜单入口；后续按 pageId 使用 `page custom-update` 保存、`page custom-publish` 发布，无需额外绑定 appName 或用 `menu sync` 注册菜单 |
 
 平台页面的完整工作流分别见[数据列表页开发](page-development-workflow.md)和[自定义页面开发](custom-page-workflow.md)。自定义页面的创建来源、完整文件更新与发布核验分别见 [`page create`](../references/rabetbase-page-create.md)、[`page custom-update`](../references/rabetbase-page-custom-update.md)、[`page custom-publish`](../references/rabetbase-page-custom-publish.md)。仅在明确需要调整菜单资源配置时，按 [`menu asset-update`](../references/rabetbase-menu-asset-update.md) 精确维护对应菜单；这不属于每次页面发布的必做步骤。
 
-数据列表页的生成与核验见 [`page generate-start`](../references/rabetbase-page-generate-start.md)、[`page generate-status`](../references/rabetbase-page-generate-status.md)、[`page data-list-status`](../references/rabetbase-data-list-status.md)。任务提交成功不代表页面和菜单已就绪；生成后核对完整页面组及对应菜单事实，不把菜单可见性等同于菜单是否存在，也不要求每个辅助页面都有可见菜单。预期菜单入口缺失时报告并核查，不自动用 `menu sync` 补建。
+生成新业务页面时使用 `rabetbase-page-generation`。核对已有数据列表页时按 relatedPages 中的页面 ID 与 `menu list` 返回的菜单绑定和可见性逐项核对。
 
 根据已有页面产品类型、菜单绑定、工程部署方式和用户目标选择流程。PageSchema 是数据列表页的页面描述技术，JSX 是自定义页面的实现技术，不作为额外产品类别；文件类型、页面数量、目录或包名也不能单独决定是否属于子应用。未绑定 appName 可能是尚未接入的子应用，应结合已有事实判断。归属明确时继续对应流程，不明确时只澄清本次目标的集成方式。平台页面不为使用共享资源而自动改造成子应用，也不强制补 appName。
 
 子应用共享资源属于宿主的前端集成配置，菜单通过 appName 关联。同一宿主中的多个子应用分别使用各自的 appName；更新一个子应用时保留其他子应用与平台页面的配置。资源优先级判断仅适用于关联该子应用的菜单：共享资源优先，菜单资源回退；不扩展到宿主中的所有页面。`menu sync` 负责子应用本地路由注册，不替代平台页面的创建、内容更新与发布。
+
+## 部署本地子应用页面
+
+用户要求“把这个本地页面部署到平台”时，目标是让指定路由在宿主可访问。仅要求上传文件、升级版本或新增菜单时，按[对应操作](#子应用更新交付与验收)执行，不扩大范围。
+
+1. 按[路由定位规则](../references/rabetbase-menu-sync.md#从开发地址定位路由)核对开发 URL、工程和目标路由。按[标识来源](#子应用标识与来源)确认环境、宿主和 `appName`。开发地址仅用于定位，不写入资源列表或外链，不把子应用页面转成自定义页面。
+2. 写入前用 `menu list --verbose` 检查整个宿主的同路径菜单，用 `menu subapp-assets-status` 检查共享资源和绑定。路径冲突（其他类型、其他子应用、归属不明或多条匹配）时停止，说明占用情况，不上传、不覆盖。仅凭 `boundMenus=0` 不能判断路径空闲。
+3. 按[资源版本核验](#子应用资源版本核验)核对发布记录或构建产物，确认当前资源包含目标路由和本次变更。宿主已配置的资源能复用时不上传、不更新宿主资源。证据不足时先核实，不能仅凭同版本号、入口 URL 或路由存在断定代码一致。
+4. 共享配置缺失或需要切换版本时，先说明会影响哪些已绑定页面。超出授权范围时先确认。已有合适的发布产物就直接使用，否则按工程指引发布完整构建。按[首次配置或升级流程](#子应用更新交付与验收)写入并回读，结果未确认时不继续注册。
+5. 同一路径已绑定该子应用的 `procode` 菜单时，保留现有入口和显隐。若资源也已满足需求，无需写入。仅在缺少入口且共享资源已就绪时，用 `menu sync --paths` 配合 `--dry-run` 预演该路由。核对 `plannedMenus` 只含目标路径，确认名称、父级、显隐和 `appName` 后，将 `--dry-run` 换成 `--yes`，其余参数不变。只澄清影响本次发布且无法从工程或用户要求确定的事项。
+
+分别说明构建资源是复用还是上传、宿主配置是否变更、菜单绑定回读结果及实际运行验证情况。接口回读不能证明浏览器已成功加载页面。
 
 ## 子应用标识与来源
 
@@ -50,13 +62,35 @@ rabetbase menu subapp-assets-status --appcode <host-appcode> --app-name <app-nam
 ## 查询结果与后续操作
 
 - `data.appName` 是输入 `--app-name` 去除首尾空白后的回显，不表示已匹配到配置。`sharedConfigured` 表示存在对应共享配置条目，`boundMenus` 表示关联菜单数量；共享资源是否可用还要检查 `sharedResources` 是否非空。
-- 有菜单绑定但没有共享配置时，沿用菜单中的标识，引导在宿主中配置共享资源，并保留原有菜单资源。`menu subapp-assets-update` 只更新已有条目；首次建立条目需使用平台已有配置入口，配置后再查询核对，不把更新命令当作创建命令。
+- 有菜单绑定但没有共享配置时，沿用菜单中的标识并保留原有菜单资源。仅查询或升级时不自动补建条目。
 - 没有共享条目且没有关联菜单时，报告“该宿主下未找到此标识的共享配置或菜单绑定”，核对目标或按首次接入处理；不能凭回显报告已找到子应用。
 - 检测子应用版本先比较非空共享资源，其次比较关联菜单资源；共享配置缺失时可以如实报告菜单当前配置，不自动写入或切换到逐菜单更新。数据列表页和自定义页面按各自页面流程核查，需要菜单资源时单独核查该菜单。
-- 注册子应用页面时，将已确定的同一标识传给 `menu sync --params` 中的 `appName`，按现有菜单树保留分组；回读绑定时使用 `menu list --verbose`。共享资源更新和菜单注册分别按下列 reference 预演、执行和核验。
+
+## 子应用更新交付与验收
+
+只执行用户授权的操作。检查发布准备时只做本地检查和构建，查询版本时按[资源版本核验](#子应用资源版本核验)读取配置和发布依据。两者都不上传文件、不修改宿主配置。
+
+- **上传资源**按工程指引上传完整构建。上传结果不确定或链接不完整时，先核对远端文件和发布记录，不重复上传、不切换宿主资源。仅授权上传且清单完整时，交付入口 JS 和必要 CSS 的公开链接，说明未修改宿主配置，到此结束。
+- **配置子应用或升级版本**只处理共享资源。先用 `menu subapp-assets-status` 核查。即使 `boundMenus=0`，也不执行 `menu sync`。预演为 `unchanged` 时无需写入。正式写入沿用预演参数并带上本次预演的指纹。
+  - **首次接入**已获授权、标识明确且缺少条目时，用 [`menu subapp-assets-update --create-if-missing`](../references/rabetbase-menu-subapp-assets-update.md) 预演。仅当 `action=create` 且 `loadScriptMode=import` 和空 `basename` 符合工程要求时才写入。若返回 `action=update`，停止并核对已有条目，不能按首次接入授权覆盖。
+  - **升级已有条目**不带 `--create-if-missing`。找不到条目时停止升级。仅当预演为 `action=update` 且已核对原资源及新版文件时替换资源列表，保留加载模式和路由，保存原资源供授权回滚。
+- **新增前端子应用菜单**仅按[注册菜单](../references/rabetbase-menu-sync.md)用 `menu sync --paths` 和 `--params` 中的 `appName` 注册已明确且缺失的路由，不修改共享资源。只要求新增入口但缺少共享资源时先报告缺口。两项均获授权时先配置资源并回读，再单独预演和注册菜单。目标含糊时先查配置与绑定，只澄清缺少的业务范围。
+
+验收时说明目标环境、宿主、子应用及有发布记录支持的版本变化。只报告本次涉及的环节，缺少证据时标明待验证，发现故障时说明失败环节。
+
+- **资源文件**以本次上传结果或发布记录为准。核对入口和依赖的可访问性、内容类型及跨域加载，只有与目标构建内容比对后才能确认文件内容一致。命令返回的 `remoteContentVerified=false` 表示 CLI 未校验 CDN 内容。
+- **宿主配置**预演只报告拟变更。正式执行成功且 `managementConfirmed=true` 时，按接口回读区分 `action=create`（首次建立）和 `action=update`（替换资源），两者均为 `updated=true`。`action=unchanged` 表示已匹配，`updated=false`。结果不确定时先按同一宿主和标识查询，禁止直接重试。
+- **菜单绑定**单独报告绑定数量、路径和显隐配置。没有绑定时说明“已配置资源，尚无关联菜单”（仅在已核实资源时），不宣称页面可见。新增后用 `menu list --verbose` 回读路径、父节点、显隐和 `extend.appName`。
+- **运行效果**需要业务验收且已有绑定时，使用已授权会话打开关联菜单，验证实际加载、路由和操作。未验证时如实说明。管理端配置以 CLI 接口回读为准，无需用户打开 Studio 二次确认。
+
+如需人工复核，可用 `@lovrabet/fetch` 的 `getV3StudioPagesUrl` 生成可点击的“查看子应用配置”链接。链接打开目标宿主的 Studio 页面管理，进入“子应用管理 → 资源加载列表”核对配置。业务验收仍在实际菜单完成。
+
+- 在目标宿主浏览器中，确认 `window.__APP_CONFIG__.appCode` 与目标一致后调用 `getV3StudioPagesUrl()`，保留当前业务域名。
+- 在 Node 或独立开发环境中，用宿主标识和已确认的业务页面源地址调用 `getV3StudioPagesUrl({ appCode }, pageOrigin)`。从目标应用的浏览器地址提取 origin，不能用本地开发、API、登录或 CDN 地址推导。
+- 自定义 Studio 路径采用部署方提供的入口。缺少可信地址、方法不可用或解析失败时仅提供上述导航路径，需要直达链接时再询问目标应用的浏览器地址。
 
 ## 命令契约
 
 - [查询共享资源](../references/rabetbase-menu-subapp-assets-status.md)
-- [更新已有共享资源](../references/rabetbase-menu-subapp-assets-update.md)
+- [配置或更新共享资源](../references/rabetbase-menu-subapp-assets-update.md)
 - [注册菜单及保留原有操作路径](../references/rabetbase-menu-sync.md)

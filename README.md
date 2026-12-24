@@ -37,7 +37,7 @@ npx skills add lovrabet/rabetbase -g -y
 npm install -g @lovrabet/rabetbase-cli
 ```
 
-并完成认证和项目初始化：
+通过环境变量 `RABETBASE_ACCESS_KEY` 或本机配置 `accessKey` 提供用户 AK，然后验证身份并初始化项目：
 
 ```bash
 rabetbase auth

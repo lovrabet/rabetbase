@@ -2,7 +2,7 @@
 
 多个连接之间的逻辑关联分析使用 [db cross-analyze-start/status/latest](rabetbase-db-cross-analyze.md)。本页用于单库 schema 分析，任务标识与完成证据按各自领域使用。
 
-规划并管理 **schema 分析任务**。`analyze-batch-plan` 是生成本地批次方案的 **read** 命令；它不需要登录或 appcode，也不会创建、预留或返回服务端 `planId`。`analyze-start` 与 `analyze-cancel` 为 **write**；`analyze-status` 为 **read**（仅按服务端 plan 查询；命令能解析到 appcode 时会返回页面确认链接）。
+规划并管理 **schema 分析任务**。`analyze-batch-plan` 是生成本地批次方案的 **read** 命令；它不需要登录或 appcode，也不会创建、预留或返回服务端 `planId`。`analyze-start` 与 `analyze-cancel` 为 **write**；`analyze-status` 为 **read**（按原 plan 查询；命令能解析到 appcode 时会返回页面确认链接）。
 
 ## 何时用
 
@@ -13,12 +13,14 @@
 
 ## trace / plan id 从哪来
 
-见 [database-connection-workflow.md](../guides/database-connection-workflow.md) 第二节。摘要：
+查询或取消前核对[任务上下文](../guides/database-connection-workflow.md#任务上下文)。优先使用启动时返回的标识，连接快照仅供核对。
 
-1. **`db list` / `db detail`** 中的 **`latestAnalysisTraceId`**
-2. **`db analyze-start`** 返回的 **`data.planId`**
+1. **`db analyze-start`** 返回的 **`data.planId`**
+2. **`db list` / `db detail`** 中的 **`latestAnalysisTraceId`**
 
 ## 命令
+
+以下示例使用项目默认应用。全量分析与指定表分析按需选择一种。
 
 ```bash
 # 预览本地增量表批次（不调用 API、不返回服务端 planId）
@@ -30,11 +32,14 @@ rabetbase db analyze-start --id 10157 --format compress
 # 仅分析指定表（逗号分隔）
 rabetbase db analyze-start --id 10157 --tables orders,order_item --format compress
 
-# 取消既有任务（必须使用要取消任务的原 planId）
-rabetbase db analyze-cancel --id 10157 --plan <existingPlanId> --format compress
+# 查询已提交的任务
+rabetbase db analyze-status --id 10157 --plan <planId> --format compress
+```
 
-# 查状态（必须 --plan）
-rabetbase db analyze-status --id 10157 --plan <traceId> --format compress
+仅当用户明确要求取消既有任务时执行以下命令。
+
+```bash
+rabetbase db analyze-cancel --id 10157 --plan <existingPlanId> --format compress
 ```
 
 ## 参数
@@ -43,8 +48,8 @@ rabetbase db analyze-status --id 10157 --plan <traceId> --format compress
 |--------|------------|
 | **analyze-batch-plan** | `--id`（必填）、`--tables`（必填，增量表名列表） |
 | **analyze-start** | `--id`（必填）、`--tables`（可选，增量表名列表） |
-| **analyze-cancel** | `--id`（必填）、`--plan`（必填，必须是要取消的既有任务） |
-| **analyze-status** | `--id`（必填）、`--plan`（必填） |
+| **analyze-cancel** | `--id`（必填）、`--plan`（必填，必须是要取消的既有任务）、`--appcode`（可选） |
+| **analyze-status** | `--id`（必填）、`--plan`（必填）、`--appcode`（可选） |
 
 取消是独立分支：不得先执行 `analyze-start` 获取新 planId，再取消新任务。取消请求提交后，继续使用同一原 planId 查询状态；不要用可能变化的 `latestAnalysisTraceId` 替换已经明确的取消目标。
 
@@ -81,8 +86,8 @@ rabetbase db analyze-status --id 10157 --plan <traceId> --format compress
 | 字段 | 语义 |
 |------|------|
 | `data.planId` | 当前服务端任务的唯一查询标识 |
-| `data.serverEstimate.estimatedMinutes` | 服务端返回的当前任务耗时估算（分钟） |
-| `data.serverEstimate.estimatedDurationDesc` | 服务端返回的当前任务耗时描述 |
+| `data.serverEstimate.estimatedMinutes` | 可选，服务端返回的当前任务耗时估算（分钟） |
+| `data.serverEstimate.estimatedDurationDesc` | 可选，服务端返回的当前任务耗时描述 |
 
 `serverEstimate` 属于已经创建的当前任务；`analyze-batch-plan` 的 `planningEstimate` 属于创建任务前的本地批次规划。两者都不用于判断任务状态。
 
@@ -120,7 +125,7 @@ CLI 不通过固定格式或正则把 `errorMsg` 转换成机器协议；`data.s
 | `data.links.erPage` | 分析后引导用户打开数据集关系页面确认数据集关系 |
 | `data.links.databasePage` | 引导用户打开数据库连接页 |
 
-当 `analyze-status` 返回的原始任务状态为 `SUCCESS` 或 `PARTIAL_SUCCESS` 时，应检查 `data.links.erPage`，并把该链接返回给用户，用于确认 ER 关系与数据集同步结果。若没有 `data.links`，通常是当前命令上下文没有解析到 appcode；重新传 `--appcode` 或在已配置 app 的项目中查询即可生成 ER 页面链接。
+当 `analyze-status` 返回 `SUCCESS` 或 `PARTIAL_SUCCESS` 时，将 `data.links.erPage` 返回给用户确认 ER 关系与数据集同步结果。若缺少链接，核实原任务上下文后再按需查询同一任务。仍无法获取时，报告已查到的状态和链接缺失情况。
 
 链接会按当前环境生成：
 

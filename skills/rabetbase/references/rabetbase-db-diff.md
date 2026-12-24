@@ -38,7 +38,7 @@ rabetbase db diff --id 10157 --all --format compress
 | `deletedTables` | 仅包含 `DELETED_TABLE`，供人工确认，不自动分析或清理 |
 | `modifiedFieldDiffs` | 修改表的新增、删除、变更字段摘要 |
 
-未传 `--all` 时，派生字段只代表当前页。差异接口未返回 `physicalTableCount`、`datasetTableCount` 或 `summary` 时，CLI 不以 `0` 伪造缺失值。输出只使用 `tables`，不保留旧 `tableList` 别名。
+未传 `--all` 时，派生字段只代表当前页。差异接口未返回 `physicalTableCount`、`datasetTableCount` 或 `summary` 时，CLI 不以 `0` 伪造缺失值。从 `tables` 读取差异表列表。
 
 ## `diffType` 语义
 
@@ -49,7 +49,7 @@ rabetbase db diff --id 10157 --all --format compress
 | `MODIFIED_TABLE`   | 表修改   | 表仍在，但结构相对上次分析有变化。                                     |
 | `ALREADY_ANALYZED` | 无差异   | 当前表结构与上次分析结果一致；完整全表事实由 `db tables` 返回。 |
 
-服务端接口只返回差异表，因此 CLI 不再提供冗余的 `--changed-only`。`DELETED_TABLE` 不进入 `toAnalyzeTables`。自动分页在达到 `totalCount` 前遇到空页或没有新增唯一表时，命令失败，不把部分结果伪装成完整结果。
+需要完整表清单时使用 `db tables`，只查差异时使用 `db diff`。`DELETED_TABLE` 不进入 `toAnalyzeTables`。自动分页在达到 `totalCount` 前遇到空页或没有新增唯一表时，命令失败，不把部分结果伪装成完整结果。
 
 ## 参考
 

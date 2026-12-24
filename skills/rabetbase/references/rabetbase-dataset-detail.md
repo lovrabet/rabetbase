@@ -23,7 +23,7 @@ rabetbase dataset detail --alias order --format json
 - **operations**：每项含 `method`、`path`、`host`（若有）、**已解析 JSON 的** `requestBody` / `responseBody`（原 API 为字符串）
 - **dbtable**：`dbtableConfig` 关键信息（含 `allFieldNames` 由 `allFields` 拆分）
 - **relatedPages**：来自 `relatedPageInfoList`（`id` / `type` / `code` / `title` / `deleted`）
-- **relations**、**indexes**、**formatRules**、**validateRules** 等与平台返回一致
+- **relations** 为 CLI 归一化的字段映射。索引、格式和校验规则分别见 **indexes**、**formatRules**、**validateRules**。
 
 ## CLI 标准信封与 `data` 指代
 
@@ -55,7 +55,7 @@ rabetbase dataset detail --alias order --format json
 | 数据集标识 | `id`, `code`, `name`, `doVersion` | 数字 id、32 位 code、展示名 |
 | 字段列表 | `fields[]` | 归一化字段（表单、查询、SQL 列名均以 `name` 为准） |
 | 操作端点 | `operations[]` | 含 `method`/`path` 及解析后的 `requestBody`/`responseBody` |
-| 依赖关系 | `relations[]` | 主外键（无关联时为空数组） |
+| 数据集关联 | `relations[]` | 按 `fromField`、`toCode`、`toField` 核对映射，不能据此断定存在物理外键 |
 | 库与表 | `db`, `dbtable`, `table` | `db` 为 `{ id, name }`；`dbtable` 为表级配置摘要 |
 
 ### 字段归一化（`data.fields[]`）

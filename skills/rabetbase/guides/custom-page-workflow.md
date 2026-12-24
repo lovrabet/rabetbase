@@ -35,7 +35,7 @@
 
 `--page-pattern` 与 `--page-dir` 必须且只能选择一个；两者同时提供、均未提供，或 `--page-dir` 指向空目录时，本地校验失败。CLI 会递归读取 `--page-dir` 指向的目录并转换为页面请求内容，Agent 不得自行拼接或转码 `page-content` JSON
 4. 先使用与正式创建相同的 `--page-pattern` 或 `--page-dir` 参数执行 `page create --dry-run`，确认页面名称、父菜单和最终页面文件
-5. 经用户确认后执行正式创建命令
+5. 用户已授权创建页面及随之创建的菜单且预演符合目标时，使用相同参数执行创建。目标或菜单范围变化时先确认
 6. 仅当步骤 2 为从零生成内容而创建了临时目录时，流程成功、失败、中断或用户取消后都删除该目录；删除范围仅限本次创建的临时目录，不得删除用户已有页面目录
 7. 创建成功时记录 `data.after.pageId`。新页面默认尚未发布
 8. 执行 `page custom-detail --id <pageId>`，以 `data.codeContent` 中的完整页面文件为修改基线
@@ -46,7 +46,7 @@
 ### 查找或修改已有页面
 
 1. 未知页面 ID 时，先阅读 [`rabetbase-page-custom-list.md`](../references/rabetbase-page-custom-list.md)，执行 `page custom-list`；仅在跨应用或覆盖工作区默认应用时传 `--appcode <appCode>`
-2. 根据 `data.pages[].pageId` 与 `label` 与用户确认目标页面；`data.pages[].pageUrl` 用于查看最新保存内容，`data.pages[].runtimePageUrl` 是完整运行态地址、无论页面是否发布都会返回，但页面从未发布时打开会显示错误提示，`data.pages[].editPageUrl` 用于打开页面编辑器
+2. 按已有运行地址、`data.pages[].pageId` 或 `label` 定位目标；多个候选无法区分时再询问用户；`data.pages[].pageUrl` 用于查看最新保存内容，`data.pages[].runtimePageUrl` 是可选的完整运行态地址；CLI 无法生成时会省略该字段。页面从未发布时，打开此地址会显示错误提示，`data.pages[].editPageUrl` 用于打开页面编辑器
 3. 阅读 [`rabetbase-page-custom-detail.md`](../references/rabetbase-page-custom-detail.md)，执行 `page custom-detail --id <pageId>`
 4. 只在返回的最新 `data.codeContent` 基础上编辑，不得根据旧缓存或猜测覆盖文件
 
@@ -56,27 +56,31 @@
 2. 以 `page custom-detail` 返回的最新完整页面内容为修改基线
 3. 需要调整页面模式或交互时，可参考 `BLANK`、`ONEPAGE` 或 `DASHBOARD` 的布局、主题和交互实现，按实际需求选择性合并；模板仅作为实现参考，不直接覆盖已有页面
 4. 将新增、修改和保留的所有文件整理到一个专用本地目录
-5. 先执行 `page custom-update --page-dir <dir> --dry-run` 审阅完整页面文件
-6. 经用户确认后执行更新
-7. 正式更新命令结束后，无论成功、失败或中断，都删除步骤 4 创建的临时页面目录，删除范围仅限该目录
-8. 再执行 `page custom-detail --id <pageId>`，确认 `codeContent` 已包含预期文件和内容
+5. 先执行 `page custom-update --expected-version <baseVersion> --page-dir <dir> --dry-run` 审阅完整页面文件
+6. 已授权保存且差异符合请求时，用同一完整目录和 `--expected-version` 执行更新。出现意外删除或覆盖时先核对，不提交超出授权的差异
+7. 执行 `page custom-detail --id <pageId>`，确认 `codeContent` 已包含预期文件和内容
+8. 成功核对后可清理本次临时目录；冲突或中断时保留本地文件，供合并和回读核对
 9. 已发布页面更新后，最新保存内容需要再次发布，用户访问的已发布页面才能看到本次修改
 
 `page custom-update` 会完整保存页面文件：传入目录中未包含的文件会被删除。不得只保留本次修改的单个文件，也不得为删除文件再调用不存在的独立删除命令。
 
 当前 CLI 没有逐文件新增、编辑或删除命令。将本地文件操作整理到完整目录后再调用 `custom-update`；每次更新都会创建一个新的保存版本，`custom-detail` 默认读取最新页面内容。
 
+更新时以开始编辑时的 `data.draftVersion` 作为 `--expected-version`。若版本冲突，将自己的改动合入最新源码，并回归受影响的交互后再提交。
+
 ### 发布页面
 
+发布预演和正式发布均携带已验收的 `--expected-version`（例如本次保存返回的 `data.after.version`）。
+
 1. 先执行 `page custom-detail --id <pageId>`，确认当前 `data.status`
-2. 当前状态为 `FORMAL` 时，表示当前保存内容已发布，不执行 `page custom-publish`，直接查看已发布页面或继续后续流程
-3. 当前状态不是 `FORMAL` 时，读取 [`rabetbase-page-custom-publish.md`](../references/rabetbase-page-custom-publish.md)，再执行 `page custom-publish --dry-run`
-4. 发布会影响用户实际访问的页面，必须取得用户明确确认后再执行
-5. 从 `data.after.status` 确认 `FORMAL`，表示内容已发布
+2. 当前状态为 `FORMAL` 时不执行 `page custom-publish`。若版本矛盾或源码与预期不符，先回读核实，不把本地修改当成已发布
+3. 仅在当前状态为 `DRAFT`、`draftVersion` 与已验收版本相同且完整 `codeContent` 未变化时，读取 [`rabetbase-page-custom-publish.md`](../references/rabetbase-page-custom-publish.md)，再执行 `page custom-publish --dry-run`
+4. 只有明确授权发布该页面且预演与已验收版本一致时才执行。创建、保存和预览不含发布权限，已有相同范围的发布授权无需重复询问
+5. 回读同一应用和页面，核对 `data.after.status` 与详情均为 `FORMAL`、`data.after.formalVersion` 和详情的 `formalVersion` 均为 `--expected-version` 加 1，且完整源码与验收时一致。结果不明时先核实，不重发
 
 `data.pageUrl` 用于查看最新保存内容，包含尚未发布的修改；`data.editPageUrl` 用于打开页面编辑器；`page custom-publish` 成功返回的 `data.runtimePageUrl` 用于查看已发布内容。不要将三者混用。
 
-将页面绑定到独立工作流时，`flowJson.startPath`、`APPROVAL.path` 和 `END.path` 填写完整 `runtimePageUrl`，不能填写菜单原始 `path` 或其他地址。绑定前必须用 `custom-detail` 确认 `status === "FORMAL"`；未发布时停止填写并询问用户是否先发布，发布成功并回读 `FORMAL` 后再绑定。
+将页面绑定到独立工作流时，`flowJson.startPath`、`APPROVAL.path` 和 `END.path` 填写完整 `runtimePageUrl`，不能填写菜单原始 `path` 或其他地址。绑定前必须用 `custom-detail` 确认 `status === "FORMAL"`；未发布时先按本节核对发布授权，发布成功并回读 `FORMAL` 后再绑定。
 
 ## 页面生命周期
 
@@ -105,7 +109,7 @@ page create --page-pattern <BLANK|ONEPAGE|DASHBOARD>
 
 `page custom-detail` 用于确认最新保存内容，`page custom-publish` 用于发布当前保存内容。不要仅因 `custom-update` 成功就认为已发布页面已经更新。
 
-`custom-detail` 返回 `FORMAL` 时，表示当前保存内容已经发布。没有新的修改时，跳过重复发布，继续查看已发布页面或后续流程。
+`custom-detail` 返回 `FORMAL` 时跳过重复发布。若版本或内容与预期有冲突，按[发布页面](#发布页面)核实。
 
 ### 地址语义
 
@@ -232,16 +236,16 @@ src/components/*.jsx
 4. 使用组件或内置方法时，分别对照 `components.md` 和 `generation-standards.md` 中的“页面上下文内置能力”，确认不存在未登记的属性、方法或返回结构假设；涉及 Agent 侧边栏时，对照本指南“Agent 侧边栏”中的方法、载荷字段与事件
 5. 先完成“页面生成规范”中的静态自检，再执行 `page custom-update --dry-run`。CLI 会阻止缺少 React 源码或存在基础 JS/JSX/TS/TSX 语法错误的内容，但不推断变量引用、模块导出、数据契约或运行时行为
 6. 更新后再次执行 `page custom-detail --id <pageId>`，确认最新保存的 `codeContent` 与提交内容一致
-7. 需要让用户查看已发布页面时，先检查最新 `data.status`。状态为 `FORMAL` 时跳过发布；否则执行 `page custom-publish --dry-run`、取得确认后发布，并确认 `data.after.status` 为 `FORMAL` 和 `data.runtimePageUrl` 已返回
+7. 需要让用户查看已发布页面时，先检查最新 `data.status`。状态为 `FORMAL` 时跳过发布；状态为 `DRAFT` 时执行 `page custom-publish --dry-run`、按[发布页面](#发布页面)核对授权和版本后发布，并确认 `data.after.status` 为 `FORMAL` 和 `data.runtimePageUrl` 已返回
 
 当前 CLI 不提供已发布页面截图或自动浏览器预览。发布成功后，使用返回的 `data.runtimePageUrl` 打开已发布页面进行人工预览。
 
 ## 最小验证闭环
 
 ```text
-新建：选择 --page-pattern <BLANK|ONEPAGE|DASHBOARD> 或 --page-dir <dir> → 使用相同来源参数执行 create --dry-run → create → custom-detail → [按需] custom-update --dry-run → custom-update → custom-detail → [尚未发布（status 非 FORMAL）且经确认] custom-publish --dry-run → custom-publish
+新建：选择 --page-pattern <BLANK|ONEPAGE|DASHBOARD> 或 --page-dir <dir> → 使用相同来源参数执行 create --dry-run → create → custom-detail → [按需] custom-update --dry-run → custom-update → custom-detail → [待发布草稿（status 为 DRAFT）且已明确授权发布] custom-publish --dry-run → custom-publish
 
-修改：custom-list（按需）→ custom-detail → custom-update --dry-run → custom-update → custom-detail → [尚未发布（status 非 FORMAL）且经确认] custom-publish --dry-run → custom-publish
+修改：custom-list（按需）→ custom-detail → custom-update --dry-run → custom-update → custom-detail → [待发布草稿（status 为 DRAFT）且已明确授权发布] custom-publish --dry-run → custom-publish
 ```
 
 CLI 当前不提供本地预览或独立删除命令。

@@ -2,10 +2,14 @@
 
 指标属于选定业务应用，以 appCode + code 定位。发布不授予跨应用访问或 BFF 执行权限；本地 JSON 仅用于编辑、校验和提交。
 
+## 权威边界
+
+页面、文档与验收清单展示当前口径时，以目标应用的云端 `metric detail` 为准；页面通过 `client.app.getMetricDetail` 读取。
+
 | 命令 | 输入 | 输出或效果 |
 | --- | --- | --- |
 | `rabetbase metric schema` | 可选 --kind definition\|contract | 唯一协议 Schema |
-| `rabetbase metric example` | 无 | 仅含可写字段的发布示例 |
+| `rabetbase metric example` | 可选 --type atomic\|derived，默认 atomic | 原子计数或派生占比的可写定义示例 |
 | `rabetbase metric validate` | --code 或 --file、可选 --appcode | 按 code 校验云端当前定义；文件模式用于开发草稿及对照生效绑定 |
 | `rabetbase metric list` | 可选 --keyword、--function-name | 全量摘要按 code 排序；按关键词搜索或完整 BFF 注册名精确反查 |
 | `rabetbase metric detail` | --code | 完整定义；当前契约不可用时返回保存态并明确提示 |
@@ -19,6 +23,8 @@ schema、example 和未指定 --appcode 的 validate --file 可离线使用。�
 只发布 ENDPOINT 时，运行 `rabetbase bff push` 即可。首次登记指标时，用 `rabetbase metric publish --file <路径>` 提交完整定义，临时 JSON 文件即可。核验已有指标用 `rabetbase metric validate --code <code> --appcode <app>`。
 
 编辑前用 `metric detail` 读取云端当前定义。仅 code 和 target 必填，可选字段按已有依据填写。
+
+description 写口径摘要；boundaryRules 的 condition 和 outcome 分别写判定条件和判定结果。metricType 可写 atomic 或 derived。components 按 code 引用同应用直接上游；role 可省略，占比可保留 numerator、denominator 标识。离线 validate 检查结构，发布及预演要求当前定义声明的直接上游存在，并沿已有指标检查循环。间接上游缺失时，在直接引用它的指标中修正。搜索结果仅用于发现，按 code 读取详情后再解释归类。
 
 若命令成功，但标准错误输出提示 `detailError`，`.data` 是保存态定义。可用 `metric validate --code <code> --appcode <app>` 查看结构化的 `data.detailError` 和 `data.warnings`。仅润色描述且业务口径不变时，预演核对差异仅含 `/description`，发布后回读该字段。若诊断提示 BFF Schema 缺失或无效（如 `104`），说明读取详情时未取得有效契约，此步尚未执行业务函数。涉及实现或运行验收时，按 `target.appCode` 和 `target.functionName` 核对云端 ENDPOINT 版本，重新读取生效的输入、输出 Schema 后再验证。
 
@@ -37,15 +43,33 @@ rabetbase metric publish --appcode app-demo --file metric-edit.json
 
 publish 输出 {operation,selector,before,after,changes,dryRun,backend,warnings}。before/after 包含身份及保存态 definition；backend=app_metric。changes 是按 JSON Pointer 排序的 add/remove/replace，对象键序不算变化，数组整体比较。定义不得存凭证或真实敏感数据。
 
-保存即生效，没有版本锁；同一指标串行维护。dry-run 不锁定，正式执行重新读取、单次写入并回读核对完整保存态及稳定 ID。未知写入结果先用 metric list/detail 回查，不盲目重发。
+差异为空且详情与预期一致时可跳过发布。显式再次发布相同文件时，CLI 仍会提交一次更新。保存即生效，没有版本锁；同一指标串行维护。dry-run 不锁定，正式执行重新读取、单次写入并回读核对完整保存态及稳定 ID。未知写入结果先用 metric list/detail 回查，不盲目重发。
 
 ## 发现与退役
 
 list 返回 {appCode,count,metrics:[{code,description?,label?,synonyms?,categoryPath?,unit?}]}，关键词去首尾空白，由服务端做字面子串匹配；%/_ 不作通配符。关键词匹配 code、label、synonyms、description 或绑定函数名。`--function-name <注册名>` 按当前应用精确匹配 ENDPOINT，区分大小写；两项筛选可组合。CLI 遍历全部分页，分页失败或发现重复/漂移时报错。列表不解析 BFF，不代表获得执行权限；跨页读取不保证并发快照。
 
-用户授权退役后先 `metric delete --code <code> --dry-run` 核对 appCode/code/id，再按既有 high-risk-write 与确认规则执行。只删除该指标，保留 BFF 和本地文件；定义损坏不妨碍按身份退役。删除后按原 AppCode 和稳定 ID 回读。仅当服务端明确报告该 ID 不存在时才确认原记录已移除。写响应未知时先回读，不重发删除；权限错误、网络失败或旧 code 查空都不能确认删除。
+改名前，先解除同一应用中其他指标对原编码的直接引用。
 
-业务 Skill 只引用应用、稳定 code 与任务规则；通过 lovrabet metric detail/exec 在实际授权范围内消费。synonyms 只帮助识别候选，不作为执行别名。
+退役时，用 `metric delete --code <code> --dry-run` 核对 appCode、code、id 和受影响的下游编码。向用户说明删除后这些指标的上游链接将失效，按已有删除授权及确认规则执行。删除授权仅覆盖本次选定的指标定义；标注弃用、迁移页面或下游、改动 BFF 或快照任务，仅在有对应需求和授权时执行。观察期按该应用的退役要求确定。删除仅移除所选定义，下游定义和绑定的 BFF 保持原样。再次发布下游定义前，核对业务口径并修正失效引用。定义损坏时仍可按身份退役。CLI 没有指标恢复命令。
+
+删除后按原 AppCode 和稳定 ID 回读。仅当服务端明确报告该 ID 不存在时才确认原记录已移除。写响应未知时先回读，不重发删除；权限错误、网络失败或旧 code 查空都不能确认删除。
+
+业务 Skill 只引用应用、稳定 code 与任务规则。先用 `lovrabet metric detail` 读取当前定义，需要取数且有权执行时，用同一应用的 `lovrabet bff exec` 调用 `target.functionName`。synonyms 只帮助识别候选。
+
+## 命名与范围
+
+- 同一口径支持按分类、城市等筛选时复用指标 code，只传输入契约已声明的参数。默认范围与固定业务限定写入 description 的「统计范围」。
+- 固定限定、统计对象或公式变化时，核对原指标与调用方的业务含义，再决定更新或另建。占比注明分子、分母的对象范围和时间口径。
+
+## 区间、时点与趋势
+
+按[指标 ENDPOINT 契约](../guides/metric-development.md)声明 BFF 实际支持的参数、出参、单位与空值语义。指标定义记录业务口径和执行目标。
+
+- 区间占比由 BFF 按约定计算。例如，按首次支付归属期间的订单退款占比，两天分别支付 10 单、90 单，其中各有 1 单退款，区间结果为 2 / 100 = 2%。采用期末存量作分母的指标，应另行声明基准时点。
+- 时点余额按指定时点的记录返回。对只提供余额的 BFF，验收只核对其声明的返回，不要求趋势点。
+- 提供趋势时，明确时间边界、粒度、覆盖情况及哪些维度可加。仅在口径允许时从点汇总；缺期、空值、零值与未结算按契约区分。
+- 按业务时区、结算日历及实际数据截止时间说明时效；需要保留历史快照时，明确采集粒度与同键重复写入的处理。
 
 ## 指标字段
 
@@ -56,7 +80,7 @@ list 返回 {appCode,count,metrics:[{code,description?,label?,synonyms?,category
 | `code` | 应用内稳定标识，例如 `paid_order_count`；使用 lower_snake_case，仅含小写字母、数字和下划线；同一执行 AppCode 内唯一，不带 `metrics.` 前缀 |
 | `description` | 可选 Markdown 口径说明；撰写时固定三行：**计算公式**写「业务指标名 = 业务公式」，求和用 Σ；**统计范围**写对象、时间口径及必要的纳入条件；**数据时效**写已核实的可见延迟或刷新周期，证据不足填「待核实」。返回边界见 BFF 契约。列表和详情共用原文；提供时至少含非空白文字，保留换行 |
 | `label` | 可选展示名称；缺省显示 code，不承担调用身份 |
-| `synonyms` | 可选同义词数组，允许 []；元素非空、无首尾空白，数组内不重复，允许跨指标同义；仅用于理解和候选发现，不替代 code 执行 |
+| `synonyms` | 可选同义词数组，允许 []；元素非空、无首尾空白，数组内不重复，允许跨指标同义；用于理解和发现候选指标，按稳定的 `code` 读取详情 |
 | `categoryPath` | 可选主业务分类路径，1或2个非空字符串，父级在前、子级在后；不参与搜索、计算或权限 |
 | `unit` | 可选； 业务单位，例如单、CNY、百分比 |
 | `target` | 必填 `{ kind: "bff", appCode, functionName }`，只支持同应用 BFF |
@@ -76,6 +100,7 @@ categoryPath 为可选的主业务分类路径，按父级到子级排列，只�
 rabetbase metric schema --format json
 rabetbase metric schema --kind contract --format json
 rabetbase metric example --format json
+rabetbase metric example --type derived --format json
 ```
 
 先检查本地目标文件不存在，再提取结构参考：
@@ -84,7 +109,7 @@ rabetbase metric example --format json
 rabetbase metric example --format json --jq '.data' > metric.json
 ```
 
-示例标识均为虚构，不能直接调用。替换真实应用、BFF 目标与业务口径后，执行 `rabetbase metric validate --file metric.json`。
+示例使用虚构标识。替换为目标应用、实际 BFF 与已确认的业务口径；占比引用需按同应用的真实指标编码核实。随后执行 `rabetbase metric validate --file metric.json`。
 
 `validate --file` 检查定义结构，成功返回 `verification=definition-structure`；显式指定 `--appcode` 时再对照生效绑定。`validate --code` 读取云端当前定义，成功返回 `verification=cloud-definition`。两种模式都只读；契约有差异时给出 warning，业务计算仍需实际取数对账。
 
@@ -106,6 +131,6 @@ rabetbase metric example --format json --jq '.data' > metric.json
 
 精度计算、业务舍入和返回表示由 BFF/SQL 及底层服务负责；CLI 保留数值安全检查并原样透传，不进行精度修复。精确十进制值使用契约声明的字符串等无损表示，安全整数检查不保证小数无损。聚合与舍入原则见[指标开发指引](../guides/metric-development.md#数值精度与区间聚合)。
 
-运行态 `lovrabet metric exec` 检查参数 JSON 与传输约束后调用 BFF，返回原始结果，并提示本次读数的结构偏差。Agent 应核对实际结果与当前契约，业务测试负责验证算法和拒绝条件。名称和 AppCode 不代表历史快照；没有实现绑定或快照证据时不承诺历史重放。
+运行态用 `lovrabet metric detail` 读取当前契约和 `target.functionName`，按输入契约准备参数，再用同一应用的 `lovrabet bff exec` 调用该函数。Agent 用返回的 `data.result` 核对输出契约，业务测试负责验证算法和拒绝条件。名称和 AppCode 不代表历史快照；没有实现绑定或快照证据时不承诺历史重放。
 
 unit 表示结果的业务单位，不是前缀或后缀格式指令；CLI 不自动拼接、换算或缩放数值。币种使用明确标识（例如 CNY）；比例必须在输出契约中说明数值是 0–1 还是 0–100。展示位置由展示方决定。

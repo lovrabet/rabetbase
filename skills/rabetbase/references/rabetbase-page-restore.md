@@ -19,6 +19,8 @@ rabetbase page restore --id 1450 --page-type CUSTOM --format json
 | `--dry-run` | boolean | 否 | `false` | 定位页面并预览恢复请求，不执行恢复 |
 | `--format <fmt>` | string | 否 | `compress` | 输出格式 |
 
+仅支持 Data List Page 与 Custom Page；低代码（FTP）等其他页面类型不在恢复范围。
+
 ## 行为说明
 
 - 未传 `--page-type` 时，CLI 查询当前应用下数据列表页与自定义页面两类已删除页面，并按 `--id` 唯一定位。

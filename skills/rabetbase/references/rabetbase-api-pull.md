@@ -1,13 +1,13 @@
 # api pull
 
-拉取当前 App 下所有数据集（Dataset）的元信息并刷新 SDK 模型事实。单应用与显式配置同一 `apiGroup` 的多部署项目使用稳定的 `api.ts` / `client.ts`，CLI 将模型写入 `models.generated.ts`，由 `model-runtime.ts` 按最终 Runtime Domain 选择 profile。项目公开 Domain 路由由 [`project domain-routing-sync`](rabetbase-project-domain-routing-sync.md) 独立维护。
+拉取当前 App 下所有数据集（Dataset）的元信息并刷新 SDK 模型事实。单应用与显式配置同一 `apiGroup` 的多部署项目使用稳定的 `api.ts` / `client.ts`，CLI 将模型写入 `models.generated.ts`，由 `model-runtime.ts` 按最终 Runtime Domain 选择 profile。Vite 从 `.rabetbase.json` 读取公开 Runtime。
 
-`apiGroup` 只作为归并键，不进入文件名。第二套业务使用独立 `apiDir`，目录内仍是无前缀入口。同一目录中多个未配置 `apiGroup` 的历史 profile 继续使用 `[name-]api.ts` / `[name-]client.ts`。`api pull` 只刷新模型事实；已有应用的稳定入口迁移由 [`project upgrade`](rabetbase-project-upgrade.md) 负责。Agent 按 [`sdk-client-generation.md`](../guides/sdk-client-generation.md) 检查输出。
+`apiGroup` 只作为归并键，不进入文件名。在项目根目录的 `.rabetbase-api.json` 中为第二套业务设置独立 `apiDir`，目录内仍是无前缀入口。同一目录中多个未配置 `apiGroup` 的历史 profile 继续使用 `[name-]api.ts` / `[name-]client.ts`。`api pull` 只刷新模型事实；已有应用通过[比对最新模板](rabetbase-project-upgrade.md)更新稳定入口。Agent 按 [`sdk-client-generation.md`](../guides/sdk-client-generation.md) 检查输出。
 
 ## 命令
 
 ```bash
-# 拉取事实并刷新 sdk-config.ts（默认 ./src/api/）
+# 拉取并刷新模型事实（默认 ./src/api/）
 rabetbase api pull --format compress
 
 # 指定输出目录
@@ -43,12 +43,14 @@ rabetbase api pull --app oa-id --format compress
 多应用模式下：
 - **不加 `--app` / `--appcode`**：遍历已配置应用（默认仅 **项目** `.rabetbase.json` 中的 `apps`；若需包含全局里合并进来的应用，加 **`--global`**）
 - **加 `--app <name>`**：仅拉取指定应用
-- **加 `--appcode <code>`**：唯一匹配时使用该 profile 的 `region`、cookie 和 apiDir；同一 AppCode 匹配多个 profile 时拒绝猜测，改用 `--app <name>`
+- **加 `--appcode <code>`**：唯一匹配时使用该 profile 的 `region`、用户 AK 及其独立布局中的目录；同一 AppCode 匹配多个 profile 时拒绝猜测，改用 `--app <name>`
+- 批量请求先检查全部目标是否已配置 AK。每个目标优先使用自己的 AK。项目内的应用依次回退到项目顶层 AK、环境变量、全局顶层 AK。通过 `--global` 加入且仅在全局定义的应用直接回退到环境变量、全局顶层 AK。各应用使用自己的环境和 Studio 路由，显式 `--env` 应用于全部目标。
+
 - 每个应用请求前都会切换到其有效 `region`，不会沿用上一个应用的官方服务地址
 
 ## 配置作用域
 
-- 默认只从项目文件解析 `apps`，同时可从全局白名单继承 cookie/accessKey 等标量配置。
+- 默认只从项目文件解析 `apps`，同时可从全局白名单继承 accessKey 等标量配置。
 - `--global` 显式从全局和项目双层读取 apps；项目同名项覆盖全局同名项。
 - `inherit` 不是受支持的配置项。
 
@@ -59,14 +61,14 @@ rabetbase api pull --app oa-id --format compress
 | `models.generated.ts` | 注册表模式下**每次刷新当前 profile**并保留其他 profile；公共代码写 `datasetCode`，差异或部分可用代码写 `datasetCodes[profile]`，不含凭证 |
 | `model-runtime.ts` | 由 `project create` / `project upgrade` 维护；`api pull` 不改写 |
 | `api.ts` / `client.ts` | 由 `project create` / `project upgrade` 维护稳定结构；注册表模式的 `api pull` 不创建、不覆盖 |
-| `sdk-config.ts` / `<prefix>-sdk-config.ts` | 每次刷新，只含必要的最终 Runtime Domain，不含凭证；旧式多应用继续使用前缀文件 |
+| `sdk-config.ts` / `<prefix>-sdk-config.ts` | 仅旧式入口刷新必要的最终 Runtime Domain，不含凭证；注册表模式不生成该文件，已有文件保持不变 |
 | `<prefix>-api.ts` / `<prefix>-client.ts` | 同目录未显式分组的历史多应用结构；默认保留，仍可被命令侧别名解析读取 |
 
-注册表模式不使用国家/地区文件名前缀。业务代码始终 import `api.ts` / `client.ts`；页面加载时优先读取平台注入的 Runtime Domain，本地构建使用 `rabetbase.domain-routing.json`，据此物化该 profile 的 SDK `models` 数组。
+注册表模式不使用国家/地区文件名前缀。业务代码始终 import `api.ts` / `client.ts`；页面加载时优先读取平台注入的 Runtime Domain，本地构建使用 Vite 从 `.rabetbase.json` 注入的公开 Runtime，据此物化该 profile 的 SDK `models` 数组。
 
 同一 `apiGroup` + 同一规范化 `apiDir` 才进入同一注册表，组内 AppCode 可以相同或不同。相同 `apiGroup` 分散到不同目录、同一目录出现不同组、或显式分组与未分组混用都会在请求前报错。多个未分组 profile 共用目录时继续使用旧式具名入口；要共享模型必须显式配置同一个 `apiGroup`。
 
-`project create` 直接生成注册表结构。旧项目先执行 `project upgrade --dry-run`，确认后执行 `project upgrade --yes`；标准旧脚手架会备份后迁移，业务定制入口会保留并生成候选文件。随后运行普通 pull 刷新事实。只拉取一个 profile 时会保留同组其他 profile 的模型代码。注册表已有非空 profile 而远端返回空清单时，普通 pull 会拒绝清空；仅在确认远端确实为空时使用 `--force --yes`。
+`project create` 直接生成注册表结构。旧项目按[比对最新模板](rabetbase-project-upgrade.md)更新稳定入口，保留业务代码和本工程配置，随后运行普通 pull 刷新事实。只拉取一个 profile 时会保留同组其他 profile 的模型代码。注册表已有非空 profile 而远端返回空清单时，普通 pull 会拒绝清空；仅在确认远端确实为空时使用 `--force --yes`。
 
 ## 输出（单应用 `data`）
 
@@ -77,12 +79,13 @@ rabetbase api pull --app oa-id --format compress
 | `isDefaultConfig` | 默认应用为 `true` |
 | `models[]` | `datasetCode` / `tableName` / `name` / `alias` |
 | `sdkRouting` | `{ runtimeDomain?: string }` |
-| `files.api` / `files.client` / `files.sdkConfig` | `{ path, action }`：`created` / `overwritten` / `preserved` / `refreshed` / `missing` |
+| `files.api` / `files.client` | `{ path, action }`：`created` / `overwritten` / `preserved` / `refreshed` / `missing` |
 | `files.modelRegistry` / `files.modelRuntime` | 注册表模式下的生成文件及动作 |
 | `needsAgentMerge` | 旧式 TypeScript 被保留且尚未使用注册表时为 `true` |
 | `needsProjectUpgrade` | 注册表事实已刷新，但稳定源码入口缺失或仍为旧结构时为 `true` |
 | `modelProfile` | 已刷新的 profile 名称；旧式输出可省略 |
-| `apiFilePath` / `clientFilePath` / `sdkConfigPath` | 稳定入口与 SDK 路由路径 |
+| `apiFilePath` / `clientFilePath` | 稳定入口路径 |
+| `files.sdkConfig` / `sdkConfigPath` | 仅生成旧式 SDK 路由文件时返回 |
 | `modelRegistryPath` / `modelRuntimePath` | 注册表模式下的模型事实与选择器路径 |
 | `modelCount` / `datasetCount` | 模型数量 |
 
@@ -94,7 +97,7 @@ rabetbase api pull --app oa-id --format compress
 
 ## 前置条件
 
-- 已完成 `rabetbase auth login`；不同官方节点的登录态不通用时，先对目标 profile 执行 `rabetbase auth login --app <name>`
+- 已配置目标环境的用户 AccessKey；可对目标 profile 执行 `rabetbase auth info --app <name>`
 - 已配置 appcode（单应用或多应用）
 
 ## 示例

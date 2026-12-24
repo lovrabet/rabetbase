@@ -125,7 +125,7 @@ rabetbase menu list --verbose --format json
 ## 不负责
 
 - 不做本地 `src/pages` 与线上菜单 diff；这类对比使用 `menu sync`。
-- 不做数据列表页菜单审计；dataset-scoped 页面事实使用 `page data-list-status`。
+- 核对数据集相关菜单时，用 `dataset detail` 的 relatedPages 定位未删除页面，再比对菜单绑定。
 - 不修改外链 URL；使用 `menu external-link-update`，并带旧 URL 与父级断言。
 - 不修改资源；共享子应用与独立菜单资源分别使用对应更新命令，并先执行 dry-run。
 - 不修改菜单；显示隐藏使用 `menu visibility-update`，改名使用 `menu rename`，空 folder 删除使用计划化的 `menu delete`，分组生命周期使用 `group-create/group-update/regroup-start`，写操作都必须先 dry-run。

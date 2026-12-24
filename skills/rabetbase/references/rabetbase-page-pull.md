@@ -1,6 +1,6 @@
 # page pull
 
-拉取数据列表页（Data List Page，DOV2 `smart_page`）的 formal schema 到本地 **`.rabetbase/page/<appCode>/`**，进入 `pull -> IDE 编辑 -> push` 工作流。
+拉取数据列表页（Data List Page，DOV2 `smart_page`）的 formal schema 到本地 **`.rabetbase/page/<appCode>/`**，用于核对平台页面结构与字段绑定。
 
 ## 命令
 
@@ -20,7 +20,7 @@ rabetbase page pull --datasetcode 097b7361b76c42bcb12b923fa5a08861 --dry-run --f
 | `--datasetcode <code>` | string | 与 `--id` 互斥；和 `--alias` 二选一 | — | 按数据集批量拉取 |
 | `--alias <name>` | string | 与 `--id` 互斥；和 `--datasetcode` 二选一 | — | 数据集别名 |
 | `--version-tag <tag>` | string | 否 | — | 批量模式下指定页面组 |
-| `--force` | boolean | 否 | `false` | 覆盖本地未推送修改 |
+| `--force` | boolean | 否 | `false` | 覆盖本地修改 |
 | `--dry-run` | boolean | 否 | `false` | 仅预览将被拉取/跳过的页面 |
 | `--format <fmt>` | string | 否 | `compress` | 输出格式 |
 
@@ -33,13 +33,12 @@ rabetbase page pull --datasetcode 097b7361b76c42bcb12b923fa5a08861 --dry-run --f
 
 - 单页模式：按 `pageId` 拉取单个页面并更新 lock
 - 批量模式：按数据集筛选关联页面；若存在多个 `versionTag` 组且未指定 `--version-tag`，命令会 fail-fast
-- 本地文件存在未推送修改且未传 `--force` 时，会跳过或报冲突
-- 页面生成链路中的 `versionTag` 来自 `page generate-status` 的 `data.dataListPageStatus.pageSets[]`；存在多个候选组时先由用户确认，不按顺序或时间猜测
+- 本地文件存在修改且未传 `--force` 时，会跳过或报冲突
+- 通过已知页面 ID 核对 versionTag；存在多个候选组时先由用户确认，不按顺序或时间猜测
 
 ## 提示
 
-- 本地编辑 formal schema 前，先执行一次 pull 建立基线
-- 若要理解 schema 组件语义，再按需查看 `knowledge/page-schema/` 下的 PageSchema 知识；那是组件参考，不是 CLI 命令 reference
+- 快照仅用于核对已有标准页或迁移对照。需要原位修改时，在原页面编辑器保存，正式版本更新后按同一 `pageId` 回读核对。
 
 ## 参考
 

@@ -20,7 +20,7 @@ rabetbase db create \
   --format compress
 ```
 
-可选：`--dbparam` 连接串附加参数、`--dbdesc` 描述、`--autostart` 创建成功后自动发起 schema 分析（等同再执行一次 `db analyze-start`）。若分析启动失败，连接仍已创建，响应中会含 `data.analysisStartWarning`。写操作支持 **`--dry-run`** 预览请求体（密码不落盘）。
+可选：`--dbparam` 连接串附加参数、`--dbdesc` 描述、`--autostart` 创建成功后自动发起 schema 分析（等同再执行一次 `db analyze-start`）。分析启动成功时保存 `data.analysisPlanId`。启动失败或结果未知时，连接仍已创建，查看 `data.analysisStartWarning`，不要自动重建连接或重提分析。写操作支持 **`--dry-run`** 预览请求体（密码不落盘）。
 
 非 dry-run 默认先测试尚未保存的配置；预检失败不会创建连接。只有用户明确要求时才传 `--skip-connection-test`。dry-run 仅展示 `connectionPreflight.enabled`，不会实际建连。
 

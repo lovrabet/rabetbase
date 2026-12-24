@@ -1,7 +1,7 @@
 ---
 name: rabetbase-metrics-generation
 displayName: 企业指标开发与交付
-version: 2.6.1
+version: 3.1.0
 description: "Use when 用户要求创建、修改或交付应用级业务指标，或已明确的业务目标需要补齐应用级统计能力。也适用于核验已有指标是否满足需求。不用于仅查询或消费已有指标、仅因报告缺数自动开发、权限提权或替企业决定未知业务口径。"
 metadata:
   requires:

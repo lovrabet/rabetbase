@@ -109,9 +109,9 @@ rabetbase dataset detail --code <数据集编码> --format compress \
 push 失败或响应丢失时，按[写入结果与恢复动作](conflict-detection.md#写入结果与恢复动作)处理。
 
 ### 9. 运行态 smoke（按需）
-`rabetbase bff push` 的成功保存结果只证明对应脚本配置已写入平台。若需求要求确认运行效果，核对目标应用后执行验证；非独立部署应用沿用平台内的普通验证流程。已确认独立部署，或出现平台到业务环境的同步疑点时，读取[独立部署指南](independent-deployment.md)。
+`rabetbase bff push` 成功只证明对应脚本配置已在平台保存。仅在任务需要确认运行效果时执行以下验证。
 
-通过目标浏览器请求验证，或在运行 CLI 已配置到对应业务环境、认证与权限适用、函数契约及参数已确认且副作用获准后执行：
+使用实际浏览器请求验证，或在确认当前应用、认证与权限、函数契约及参数且副作用获准后执行：
 
 ```bash
 lovrabet bff exec --appcode <appCode> --name <functionName> --params '<json>' --format compress
@@ -169,6 +169,8 @@ lovrabet bff exec --appcode <appCode> --name <functionName> --params '<json>' --
 | `create()` 返回 | 以 SDK 文档/类型为准 | 新记录 ID，不是完整对象 |
 | `batchCreate()` 返回 | 以 SDK 文档/类型为准 | 新记录 ID 数组；直接传非空对象数组 |
 | 批量更新 | 以 SDK 文档/类型为准 | `update({ id: [...] })`；不存在 `batchUpdate()` |
+| 单条更新入参 | `@lovrabet/sdk` 模型支持 `model.update({ id, ...fields })` 和 `model.update(id, fields)`，ONEPAGE 编辑器使用后者 | 调用 `model.update({ id, ...fields })`。BFF 模型只读取第一个参数，必须在同一对象中传入记录 ID 和待更新字段。 |
+| 跨 Backend Function 复用 | — | 当前版本 ENDPOINT 不能调用另一个 ENDPOINT（返回 `Common script does not exist` / 532）；把共用逻辑抽成 `COMMON`，各 ENDPOINT 调用它 |
 | SDK 初始化能力 | `createClient` / `registerModels` | 不可用；`context.client` 由平台注入 |
 | 前端调 Backend Function | `client.bff.execute({ scriptName, params })` 返回业务数据 | — |
 | 发送应用级通知 | — | `context.client.extension.execute("notification", "send", { configCode, audiences, message })` |

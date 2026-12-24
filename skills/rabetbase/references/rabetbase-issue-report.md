@@ -2,7 +2,7 @@
 
 提交问题日志，供后续排查。description 的核心是完整组织客观事实，包括复现步骤、实际结果、期望结果和可用证据。
 
-> **前置条件：** 已通过 `rabetbase auth login` 完成认证；未登录时命令返回 `auth_required`。
+> **前置条件：** 已配置 CLI 用户 AccessKey；缺少 AK 时命令返回 `auth_required`。
 
 ## 核心边界
 
@@ -55,18 +55,18 @@
 ## 命令
 
 ```bash
-rabetbase issue report --title "page push 保存失败" --description "## 实际现象\n- 点击保存后报错" --dry-run --format json
+rabetbase issue report --title "page custom-update 保存失败" --description "## 实际现象\n- 点击保存后报错" --dry-run --format json
 
 cat <<'EOF' >/tmp/platform-issue.md
 ## 问题概述
-page push 保存失败
+page custom-update 保存失败
 
 ## 环境与标识
 - rabetbase: 2.3.6
 - AppCode: app-example
 
 ## 复现步骤
-1. 执行 `rabetbase page push ...`
+1. 执行 `rabetbase page custom-update ...`
 
 ## 实际结果
 - 命令返回 `validation_error`
@@ -84,7 +84,7 @@ EOF
 wc -c /tmp/platform-issue.md
 rabetbase issue report --title "TEST issue smoke" --description-file /tmp/platform-issue.md --dry-run --format json
 # 确认 issue.description_original_bytes 与上方字节数一致，且 issue.description_truncated=false
-rabetbase issue report --title "page push 保存失败" --description-file /tmp/platform-issue.md --format json
+rabetbase issue report --title "page custom-update 保存失败" --description-file /tmp/platform-issue.md --format json
 ```
 
 ## 参数

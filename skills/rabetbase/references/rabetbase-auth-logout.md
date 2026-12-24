@@ -1,29 +1,8 @@
 # auth logout
 
-退出登录，删除本地认证 cookie。
+`rabetbase auth logout` 清除项目顶层 AK 和匹配的待授权记录。全局清理需要显式指定 `--global`。仅在用户要求退出时执行，随后用 `rabetbase auth status` 核对其他生效来源。
 
-> **风险等级：write** — 删除认证文件。
+退出后若仍有凭据生效，说明其来源。仅在用户明确要求清理该来源时，才执行对应操作。
 
-## 命令
-
-```bash
-rabetbase auth logout
-```
-
-## 参数
-
-无。
-
-## 输出
-
-- 已登录：`✓ Logged out`
-- 未登录：`! Not logged in`
-
-## 提示
-
-- 删除的是本地 cookie 文件，不影响其他设备
-- 退出后需重新 `rabetbase auth` 才能使用 API 命令
-
-## 参考
-
-- [SKILL.md](../SKILL.md)
+- 环境变量由设置它的终端或 CI 管理，仅清除指定的 `RABETBASE_ACCESS_KEY` 或兼容变量 `LOVRABET_ACCESS_KEY`。
+- 应用级 AK 仅移除指定应用在对应配置中的 `apps.<name>.accessKey`。

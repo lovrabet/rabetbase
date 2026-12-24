@@ -6,7 +6,7 @@
 
 ## 推荐顺序
 
-1. 用 `role user-resolve` 把姓名解析为唯一 `userId`。
+1. 用 `role user-resolve` 按名称查人。唯一精确匹配时使用返回的用户 ID，出现候选列表时先选定账号的 ID。
 2. 按 SKILL 的“应用决议指引”确认应用；只有明确的 `app-...` 才能直接作为 appcode，不能把业务名或本地别名改写成 appcode。
 3. 用 `role list` 取得目标开发角色。
 4. 执行 `user-add` 或 `user-remove --dry-run`。
@@ -32,7 +32,7 @@ rabetbase role user-remove --role 12 --user 1001 --yes
 | Flag | 必填 | 说明 |
 |------|------|------|
 | `--role <id\|name>` | 是 | 目标开发角色；纯数字按 id，否则按角色名精确匹配，重名时报错 |
-| `--user <id\|name>` | 是 | 目标开发协作者；推荐先解析为唯一 userId |
+| `--user <id\|name>` | 是 | 目标开发协作者；优先精确匹配字符串 ID，保留大小写和前导零 |
 | `--expect-user-count <n>` | 否 | 目标角色当前成员数不是 n 时中止，防止基于过期快照写入 |
 | `--appcode <code>` | 否 | 覆盖当前应用 |
 
@@ -54,10 +54,10 @@ rabetbase role user-remove --role 12 --user 1001 --yes
     "appCode": "app-xxx",
     "roleId": 12,
     "roleName": "开发者",
-    "userId": 1001
+    "userId": "cid:Ac-42"
   },
-  "before": { "userIds": [200] },
-  "after": { "userIds": [200, 1001] },
+  "before": { "userIds": ["200"] },
+  "after": { "userIds": ["200", "cid:Ac-42"] },
   "dryRun": true,
   "warnings": []
 }

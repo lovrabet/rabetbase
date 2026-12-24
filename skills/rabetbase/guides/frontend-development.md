@@ -1,26 +1,9 @@
 # 前端页面开发补充约束
 
-> 目标：只约束 Lovrabet 前端页面开发中的特有要求，不重复讲 React、Ant Design 或通用前端基础。
->
-> 前置阅读：`data-api-guidelines.md`
+页面涉及数据接入、外键或枚举时，按[数据访问指南](data-api-guidelines.md)核对实际数据来源和字段。纯文案或样式调整不需要查询数据集。
 
-## 何时使用
-
-当任务满足任一条件时，必须阅读并遵守本指南：
-
-* 新建 Lovrabet 前端页面
-* 修改现有页面的数据集接入方式
-* 处理页面中的下拉、枚举、外键字段
-* 检查页面是否符合 Lovrabet CLI 和 UI 约束
-
-## 核心原则
-
-* 前端页面写代码前，必须先获取数据集详情
-* 字段名、外键关系、枚举选项都不得凭空猜测
-* 页面数据优先使用真实接口，不使用 mock 代替正式接入
 * 统计卡片、驾驶舱或报表先读 [指标口径与共享查询开发](metric-development.md)；复用可信指标入口，页面不复制业务计算。交给 Agent 的范围使用已应用筛选，分页和 TopN 不改变统计分母
-* 性能优化、批量查询、多表关系分析统一遵守 `data-api-guidelines.md`
-* 本文只保留 Lovrabet 特有要求，不承担 React 教程职能
+* 批量查询与多表关系分析遵循同一份数据访问指南。
 
 ## 页面文件规范
 
@@ -64,15 +47,11 @@ export default function UserProfile() {
 UserProfile.displayName = "用户详情";
 ```
 
-规则：
-
-* 使用简洁业务名称
-* 推荐 2 到 4 个字
-* 不要省略
+使用能识别页面用途的业务名称。
 
 ## 数据集接入规则
 
-写页面前，必须先执行 `rabetbase dataset detail --code xxx --format json`。
+页面使用数据集时，先执行 `rabetbase dataset detail --code <datasetCode> --format json`。
 
 至少确认：
 
@@ -132,49 +111,11 @@ const customer = await client.models.customers.getOne({ id: customerId });
 * 不要把演示数据当成生产页面接入方案
 * 若页面仍未接通真实接口，应明确标记为占位或演示状态
 
-## UI 文案与风格约束
+## 页面风格与交付检查
 
-只保留 Lovrabet 项目特有要求：
+遵循目标应用的设计规范、语言和用户要求。Ant Design 页面使用 `@ant-design/icons` 和主题 token。
 
-* 不要使用 emoji
-* 不要使用 AI 味道文案
-* 不要在按钮和标题中使用感叹号
-* 图标使用 `@ant-design/icons`
-* 文案保持简洁、专业、中性
-
-示例：
-
-```tsx
-message.success("操作成功");
-message.error("操作失败，请重试");
-```
-
-不要写成：
-
-```tsx
-message.success("太棒了！操作成功！");
-```
-
-## 禁止事项
-
-* 不要删除页面顶部生成注释
-* 不要省略 `displayName`
-* 不要未读数据集详情就写字段
-* 不要用 mock 数据替代正式接口
-* 不要在页面中做 N+1 查询
-* 不要使用 emoji、感叹号、AI 味道文案
-
-## 自检清单
-
-* [ ] 页面顶部生成注释仍然存在
-* [ ] 如有手工修改，使用了 `@modified`
-* [ ] 页面组件已设置 `displayName`
-* [ ] 已执行 `rabetbase dataset detail` 获取字段与关系
-* [ ] 外键字段的数据来源已确认
-* [ ] 枚举字段的选项来源已确认
-* [ ] 未使用 mock 数据替代正式接口
-* [ ] 无循环单条查询
-* [ ] 文案简洁专业，无 emoji、无感叹号
+交付前核对生成注释、手工修改标记 `@modified` 和组件 `displayName`。涉及数据时核对字段、关系、外键和枚举来源，使用真实接口，避免循环单条查询。
 
 ## 相关指南
 

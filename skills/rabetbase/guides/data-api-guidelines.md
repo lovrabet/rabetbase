@@ -61,12 +61,13 @@
 
 复合键 BFF 可依据已确认的业务合同和两端字段事实实现，不要求先拆成单字段 Relation；平台登记关系不等于执行能力。完整键、查询顺序和授权边界见 [跨库 BFF 查询与拼接](cross-database-bff.md)。
 
-常用投影：
+首次理解数据集或编写跨表查询时，保留完整的字段定义和关联。同一目标数据集可能承担不同业务角色，逐条核对来源字段、目标数据集和目标字段，不按目标去重。
 
 ```bash
-rabetbase dataset detail --code <数据集编码> --format compress \
-  --jq '.data.fields[] | {name, displayName, type, required, options}'
+rabetbase dataset detail --code <datasetCode> --format compress --jq '.data | {code, name, table, pk, description, fields, relations}'
 ```
+
+只核对指定来源的同库关联时，用 [`dataset relations --datasetcode <datasetCode>`](../references/rabetbase-dataset-relations.md)。该范围不覆盖其他数据集指向它的关联。跨表统计前核对关联基数、连接键唯一性和统计粒度。若一笔业务匹配多行，先按业务口径汇总或去重，再核对连接前后的笔数和金额。
 
 ---
 
@@ -143,7 +144,7 @@ export default async function validateRelatedRecord(params, context) {
 
 ### 主外键关系分析
 
-**从数据集详情中获取依赖关系**，重点关注：
+从数据集详情核对字段映射。只有确认业务约束后，才能按下例要求关联记录必须存在。仅有 `relations` 记录不能证明数据库强制执行外键约束。
 
 ```
 主数据集依赖关系示例：
@@ -165,7 +166,7 @@ export default async function validateRelatedRecord(params, context) {
 
 | 字段类型 | 识别方式 | 数据来源 | 处理方式 |
 |---------|---------|---------|---------|
-| **外键字段** | `relations[]` 中有对应记录 | 关联的数据集 | 调用关联数据集的 filter 接口 |
+| **关联字段** | `relations[]` 中有对应记录 | 关联的数据集 | 核对目标键和展示字段后，按权限查询关联数据集 |
 | **枚举字段** | `type === "SELECT"` 且 `options` 非空 | `data.fields[].options` | 写入 `option.value`，展示 `option.label` |
 | **级联选择** | 父字段决定子字段 | 父字段变化时动态加载 | 监听父字段变化，动态加载子选项 |
 
@@ -239,9 +240,7 @@ useEffect(() => {
 **前端**：
 
 ```tsx
-import { createClient } from '@lovrabet/sdk';
-
-const client = createClient({ appCode: 'your-app-code' });
+import { lovrabetClient as client } from '@/api/client';
 
 // 查询列表
 const result = await client.models.dataset_0123456789abcdef0123456789abcdef.filter({

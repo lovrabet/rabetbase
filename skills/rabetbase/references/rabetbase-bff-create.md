@@ -44,6 +44,15 @@ Backend Function 源码**仅**应在此目录树内创建与长期维护（与 `
 
 创建可由 CLI 调用的通知型 Backend Function 时使用 `ENDPOINT`，并先用 [`rabetbase notification config-list`](rabetbase-notification-config-list.md) 确认当前应用真实的通知 `configCode`。纯通知 ENDPOINT 不需要虚构数据集；脚本只通过 `context.client.extension.execute("notification", "send", ...)` 使用 `configCode`、`audiences`、`message`，不得写渠道地址或密钥。
 
+## 组合与契约边界
+
+- `ENDPOINT` 可以通过 `context.client.bff.execute` 调用 `COMMON`；**`COMMON` 不能调用其他 `COMMON`**，否则返回 `103 Common functions are not allowed to call other common functions`。共享逻辑放在 `COMMON`，由各 `ENDPOINT` 调用；确需复用时复制调度代码，不要让 COMMON 互相调用。
+- `outputSchema` 声明 `additionalProperties: false` 时，新增返回字段（如 `aggregate.granularity`、`aggregate.points`）必须同步修改 JSDoc 契约并重新 push，否则运行态校验失败；只改实现不改契约等于没有交付。
+- 参数校验放在 `ENDPOINT`；`COMMON` 只接收已声明的参数。`asOf`、当天边界等派生值在真正使用它的作用域内计算，不要假设外层函数的局部变量可见。
+- SQL 的 `--params` 会校验入参集合：未使用的参数、缺失的必填参数都会报错。空字符串表示“全域”时，SQL 里要显式写 `(#{param} = '' OR ...)`，不要依赖调用方不传。
+- METADATA 数据集没有物理表，不支持 SQL、aggregate 与索引；需要去重计数、窗口函数或索引时，走业务表 SQL，不要把 METADATA 当表查。
+- 更新记录前，按[模型更新签名对照](../guides/bff-creation-workflow.md#backend-function-语义差异)中的 BFF 签名组参。
+
 ## 提示
 
 - `HOOK` 非交互场景建议优先传 `--alias`

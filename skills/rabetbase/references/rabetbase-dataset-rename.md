@@ -87,7 +87,7 @@ dry-run 输出会在同一个 `data` 对象内额外包含 `method`、`url`、`b
 ## 操作边界
 
 - 命令先读取平台 `get-driven-data`，用返回的 Dataset id/code 构造最小重命名 payload。
-- 写入时通过 `/smartapi/dataset/update-driven-data` 提交，仅携带 `modelId`、`modelCode`、顶层 `name` 与 `dataset.datasetName`。
+- 写入时通过 `/dataset/v1/update-driven-data` 提交，仅携带 `modelId`、`modelCode`、顶层 `name` 与 `dataset.datasetName`。
 - 命令不提交 `fields` / `properties`，避免用 CLI 本地快照覆盖字段元数据。
 - `--expect-name` 是强制防漂移保护，目标 Dataset 当前名称不匹配时不写入。
 

@@ -12,6 +12,8 @@
 
 ## 命令
 
+以下示例使用项目默认应用。按[任务上下文](../guides/database-connection-workflow.md#任务上下文)核对目标，用 `--plan` 传入启动刷新时返回的 `traceId`。
+
 ```bash
 rabetbase db diff-refresh-start --id 10157 --format compress
 rabetbase db diff-refresh-status --id 10157 --plan <traceId> --format compress
@@ -21,7 +23,7 @@ rabetbase db diff-refresh-status --id 10157 --plan <traceId> --format compress
 
 1. `diff-refresh-start` 只执行一次并保存 `data.traceId`。
 2. 若响应没有明确 `traceId`，结果未知，停止且不得自动重提。
-3. `PENDING / RUNNING / RETRYING` 时继续执行 `data.query.command`，始终查询同一个 traceId。
+3. `PENDING / RUNNING / RETRYING` 时，在原项目目录执行返回的 `data.query.command`，始终查询同一个 traceId。
 4. `SUCCESS` 时按原始意图执行 `db diff --all`（差异表）或 `db tables`（全部表）。状态命令不替调用者选择后续查询。
 5. `FAILED / CANCELLED` 为失败终态；报告 `data.status.errorMsg`，不得自动重启。
 6. 未知状态不是终态，停止自动推进或继续只读查询，不猜测成功。

@@ -1,68 +1,22 @@
-# project upgrade
+# 采用最新项目模板
 
-升级已有项目的 SDK 依赖与应用源码结构。新项目继续使用 `project create`；Dataset 事实刷新继续使用 `api pull`。
+仅适用于前端子应用。在混合仓库中进入前端模块目录操作。Java 扩展服务按其工程 `AGENTS.md` 开发和打包，不执行 `project upgrade`。
 
-`.lovrabet.json`、`.lovrabet/` 与 Lovrabet Skill 属于 Lovrabet 运行态 CLI，可与 Rabetbase 项目配置和源码共存。该命令不会读取、迁移、改写或删除这些运行态资产。
+存量前端工程按需对照最新模板升级。在另一个空目录中用 `rabetbase project create <reference-project>` 创建参考工程；不要在存量工程上覆盖初始化。
 
-## 命令
+## 比对与验证
 
-```bash
-# 交互模式（先分析 → 展示报告 → 确认 → 执行）
-rabetbase project upgrade
+1. 读取本工程和参考工程的 `AGENTS.md`、`.rabetbase.json` 与 `package.json`。一起比对 Vite 配置、API 稳定入口和依赖，按当前任务合入必要变化；SDK 类型或方法变化以对应版本的公开契约为准。
+2. 保留业务代码、所选应用、服务/CDN 地址和本地认证；不要整份覆盖工程，也不要复制参考工程的凭据或模型事实。
+3. 在存量工程运行 `rabetbase api pull --format compress` 刷新所选应用的模型事实。若返回 `needsProjectUpgrade: true`，对照参考工程补齐稳定入口，再重新拉取；不要猜测 Dataset 代码。
+4. 使用本工程的包管理器安装依赖，执行类型检查、构建和启动。浏览器中验证 SDK 请求的目标 Runtime、登录态，以及宿主加载子应用的行为。命令执行成功不等于业务验证通过。
 
-# 只查看完整迁移计划，不写文件
-rabetbase project upgrade --dry-run
+## 现有命令的适用范围
 
-# 自动模式（跳过确认）
-rabetbase project upgrade --yes
-```
+- `rabetbase update` 更新 CLI，不升级业务工程源码。
+- `rabetbase project upgrade --dry-run` 是可选辅助：预览 SDK 依赖和 API 源码升级计划。审阅后可执行 `rabetbase project upgrade`；`--yes` 跳过交互确认。标准旧脚手架先备份再替换，业务定制入口保留并生成候选文件；有 `manualMergeRequired` 时仍需比对合入。
+- 只有旧 `.rabetbase-routing.json` 或内嵌 `routing` 阻断配置解析时，按提示先预览 `rabetbase config migrate --dry-run`，再执行 `rabetbase config migrate`。新工程只维护 `.rabetbase.json`。
 
-## 参数
+`.lovrabet.json`、`.lovrabet/` 与 Lovrabet Skill 属于 Lovrabet 运行态 CLI。`project upgrade` 不会读取、迁移、改写或删除这些运行态资产。
 
-| Flag | 类型 | 必填 | 默认 | 说明 |
-|------|------|------|------|------|
-| `--yes` | boolean | 否 | `false` | 跳过确认提示，直接执行 |
-| `--dry-run` | boolean | 否 | `false` | 只输出依赖和源码升级计划 |
-
-## 执行流程
-
-两阶段模式：先分析 → 展示报告 → 确认 → 执行 2 步：
-
-| 步骤 | 操作 | 说明 |
-|------|------|------|
-| 1 | 升级 SDK 依赖 | 将已有 `@lovrabet/sdk` 依赖更新到当前维护版本 |
-| 2 | 升级应用源码 | 迁移稳定 API 入口、模型注册表、运行时选择器和项目 Domain 路由 |
-
-## 源码迁移安全规则
-
-- 先执行 `rabetbase project upgrade --dry-run`；确认 `apiArchitecture.groups[].files[]` 的动作后再正式执行。
-- 缺失文件直接创建；可识别的旧 CLI 生成文件先备份到 `.rabetbase/project-upgrade/api-model-registry-v2/backups/` 再替换。
-- 发现业务定制的 `api.ts` / `client.ts` 时不覆盖原文件，在 `candidates/` 下写入候选文件，并返回 `manualMergeRequired: true`。
-- 旧 `api.ts` 中可识别的 Dataset 事实迁入 `models.generated.ts`，迁移后再运行 `rabetbase api pull --format compress` 刷新远端事实。
-- 多个未配置 `apiGroup` 且共用同一 `apiDir` 的历史 profile 保留 `[name-]api.ts` / `[name-]client.ts`，不会被静默归并。
-- 命令可重复执行；已是最新稳定入口时不重复改写。
-
-## 分析报告
-
-执行前会扫描并展示：
-- `@lovrabet/sdk` 是否需要更新
-- 每个 API 目录的 profile、文件动作、备份或候选文件路径
-
-不会把 `.lovrabet.json`、`.lovrabet/`、Lovrabet Skill 或 Lovrabet 的 IDE 配置列为待清理项。
-
-## 输出
-
-- 每步显示 OK / FAIL 和详情
-- 最终汇总表：所有步骤的执行结果
-- 全部成功：`Upgrade completed successfully!`
-- 部分失败：提示检查 summary
-
-## 触发方式
-
-- 手动执行：`rabetbase project upgrade`
-- 已有应用需要采用当前源码架构：先 `rabetbase project upgrade --dry-run`，再正式升级
-
-## 参考
-
-- [SKILL.md](../SKILL.md)
-- [rabetbase config init](rabetbase-init.md)
+参考：[项目创建](rabetbase-project-create.md) · [SDK 客户端指南](../guides/sdk-client-generation.md)。

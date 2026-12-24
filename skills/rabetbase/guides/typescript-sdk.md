@@ -12,6 +12,7 @@
 * 编写模型/数据集的查询与写入代码
 * 在前端或中台服务中执行自定义 SQL
 * 在前端调用 Backend Function (BF)
+* 在前端或 Node 服务中调用应用级 Java 扩展服务 (`@Api`)
 * 处理 API 返回的错误或业务异常
 
 不要把本指南里的 `createClient`、`registerModels` 等前端 / Node SDK 初始化能力套用到 Backend Function。Backend Function 内只使用平台注入的 `context.client`。
@@ -36,7 +37,7 @@ import { createClient } from "@lovrabet/sdk";
 
 const client = createClient({
   appCode: "your-app-code",
-  authMode: "client-ak", // 必须显式声明；否则一律走 cookie 模式，accessKey 会被忽略
+  runtimeDomain: process.env.LOVRABET_RUNTIME_DOMAIN, // 必填：最终 Runtime 地址
   accessKey: process.env.RABETBASE_ACCESS_KEY, // 仅在服务端使用
   models: [
     { tableName: "users", datasetCode: "39f758e7b38c476b8bb3996771a601a1", alias: "users" }
@@ -44,11 +45,7 @@ const client = createClient({
 });
 ```
 
-认证模式必须显式声明,不会按字段自动推断:
-
-* 仅 `accessKey` → `authMode: "client-ak"`
-* `accessKey`(+可选 `secretKey`)签名，或已配对的预计算 `token` + `timestamp` → `authMode: "openapi"`（凭据通过 `X-Token` / `X-Time-Stamp` 请求头传递，不是 Authorization Bearer；用 `token` 时必须同时提供配对的 `timestamp`，否则首次请求报 `timestamp is required`）
-* 浏览器 Cookie 环境 → 省略 `authMode`(默认 cookie)
+服务端通过 `accessKey` 传入用户 AK。浏览器子应用复用生成的 `lovrabetClient`，由浏览器携带会话 Cookie。两种凭据共用 `client.getModel()`、`client.sql`、`client.bff` 和 `client.ext`。生成业务调用时直接使用这些入口与方法泛型，优先由 TypeScript 自动推断返回类型；确需声明封装参数或路由元信息时，可从 `@lovrabet/sdk` 导入 `DatasetModel`、`SqlClient`、`BffClient`、`BffExecuteRequest`、`ExtClient` 或 `ExtensionRouteMeta` 类型。
 
 ## 1. 模型查询 (Filter API)
 
@@ -176,6 +173,7 @@ import { createClient } from "@lovrabet/sdk";
 
 const client = createClient({
   appCode: "your-app-code",
+  runtimeDomain: process.env.LOVRABET_RUNTIME_DOMAIN, // 必填：最终 Runtime 地址
   models: [
     { tableName: "orders", datasetCode: "abc123", alias: "primary" },
     { tableName: "order_items", datasetCode: "def456", alias: "detail" },
@@ -202,7 +200,7 @@ registerModels(
   "prod",
 );
 
-const client = createClient("prod"); // 或 createClient({ apiConfigName: "prod", authMode: "openapi", token, timestamp, env })（用 token 时必须显式 authMode 且带配对 timestamp）
+const client = createClient({ apiConfigName: "prod", runtimeDomain: process.env.LOVRABET_RUNTIME_DOMAIN });
 await client.models.primary.update({ id: [1, 2, 3], status: "active" });
 ```
 
@@ -271,8 +269,7 @@ if (!dashboard || typeof dashboard.userCount !== "number") {
 认证边界：
 
 - 浏览器 client 使用当前登录 Cookie。不要把 Cookie、AccessKey、SecretKey 或 token 写进前端源码、构建变量、页面配置或日志。
-- Node 服务使用 Client AK 时，凭据只保存在服务端，并显式设置 `authMode: "client-ak"`。
-- Personal Backend Function 不支持 `authMode: "openapi"`。
+- Node 服务使用 Client AK 时，凭据只保存在服务端，通过 `accessKey` 传入。
 
 兼容与 `undefined` 安全规则：
 
@@ -283,9 +280,34 @@ if (!dashboard || typeof dashboard.userCount !== "number") {
 - 不以 `result === undefined` 作为能力检测；根据个人函数已确认的返回契约校验必需字段和空态。
 - 接入页面前，先通过 `lovrabet personal-bff exec --id <id> --params '<json>' --format compress` 核对同一 `scriptId` 的字段、空态和错误形状。
 
-## 5. 自定义页面调用 Flow SDK
+## 5. 前端 / Node 调用 Java 扩展服务 (`@Api`)
 
-自定义页面通过 `useSdkClient()` 获得平台已经注入的 Cookie 模式 client，然后调用无参数 `client.flow()`。页面不重新执行 `createClient()`，也不传 `appCode`、`operatorUserId`、AccessKey、Cookie 或 OpenAPI Token。
+应用级 Java 扩展服务挂载在相对于 `runtimeDomain` 的平台固定路径 `/ext/v1/apps/{appCode}/*`（标准部署为 `/api/runtime/ext/v1/apps/{appCode}/*`；该前缀由 SDK 自动拼接，业务代码只传 `@Api` 相对路径，禁止手写 `/ext/v1/apps/{appCode}` 或在 `runtimeFetch` 上拼路径）。
+
+- **标准 JSON 接口（`get` / `post` / `put` / `patch` / `delete`）**：SDK 自动解包平台响应中的 `data`，直接返回业务对象（与 `client.bff.execute` 一致，不含 `execSuccess` / `execResult`）。
+- **二进制流 / 文件下载（`@Api(rawResponse = true)`）**：使用 `client.ext.raw(path, init)` 获取原始 `Response`。
+- **路由目录探测**：使用 `client.ext.listRoutes()` 读取当前应用已注册的 `@Api` 路由清单。
+
+```typescript
+// 标准 JSON 接口调用（只传 @Api 相对路径）
+const quote = await client.ext.post<{ orderId: string; quoteAmount: number }>(
+  "/orders/quote",
+  { orderId: "123" },
+);
+
+// GET 带查询参数
+const detail = await client.ext.get<{ orderId: string }>("/orders/detail", {
+  orderId: "123",
+});
+
+// rawResponse = true 二进制下载
+const response = await client.ext.raw("/exports/orders.xlsx", { method: "GET" });
+const blob = await response.blob();
+```
+
+## 6. 自定义页面调用 Flow SDK
+
+自定义页面通过 `useSdkClient()` 获得平台已经注入的 Cookie 模式 client，然后调用无参数 `client.flow()`。页面不重新执行 `createClient()`，也不传 `appCode`、`operatorUserId` 或认证凭据。
 
 ```jsx
 import { useSdkClient } from "@/context/app-context";
@@ -325,6 +347,7 @@ try {
 * [ ] `where` 对象里是否老老实实带了 `$eq` 等操作符？
 * [ ] 处理 SQL 的返回值时，判断了 `execSuccess` 吗？
 * [ ] 处理 Backend Function 的返回值时，是不是直接使用了业务数据？
+* [ ] 调用 Java 扩展服务时，是否通过 `client.ext` 传入相对 `@Api` 路径（未手拼 `/ext/v1/apps/{appCode}`），且二进制流接口使用 `client.ext.raw()`？
 * [ ] 调 Personal Backend Function 前，是否显式校验了 `client.personal.bff.execute`，且没有使用可选调用？
 * [ ] 浏览器代码是否只依赖登录 Cookie，没有写入 Client AK 或其他凭据？
 * [ ] 自定义页面调用 Flow 时，是否使用页面注入的无参数 `client.flow()`，且没有手动传 `appCode` 或用户身份？

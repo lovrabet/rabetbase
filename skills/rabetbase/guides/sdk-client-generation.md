@@ -27,25 +27,12 @@
 
 ## 工作流
 
-```
-rabetbase project upgrade --dry-run
-  → 审阅 apiArchitecture.groups[].files[]
-rabetbase project upgrade --yes
-  → 标准旧脚手架自动备份迁移；业务定制生成候选入口
-rabetbase api pull --format compress
-  → 单应用读 data；项目应用清单逐项读 data.apps[]
-  → 读取每项的 models / modelProfile / files / needsProjectUpgrade
-  → 注册表模式检查 models.generated.ts / model-runtime.ts / api.ts / client.ts
-  → 验证最终 Runtime Domain 能选中目标 profile
-```
-
-1. 已有项目先执行 `rabetbase project upgrade --dry-run`。标准旧脚手架可直接正式升级；`manual-merge` 表示原入口含业务定制，正式升级只会写候选文件，不会覆盖原文件。
-2. 执行 `rabetbase project upgrade --yes` 后审阅 `apiArchitecture.manualMergeRequired`。候选文件在 `.rabetbase/project-upgrade/api-model-registry-v2/candidates/`；完成合并前不要删除原入口。
-3. 执行 `rabetbase api pull --format compress`（需要人类可读缩进时用 `--format json`），刷新远端 Dataset 事实。不要自动添加 `--force`；它在注册表模式只用于明确接受空结果。
-4. 直接单应用结果使用 `data.models`；项目应用清单结果逐项使用 `data.apps[].models`。不要手写或猜测 `datasetCode`。
-5. `data.modelProfile` 存在时检查 `data.files.modelRegistry`：同一平台 `alias` 只有一条模型，`tableName` 必须在各 profile 间一致。所有当前 profile 都存在且代码相同时使用 `datasetCode`；代码不同或仅部分 profile 存在时使用 `datasetCodes[modelProfile]`，缺失 profile 不写空字符串。
-6. `model-runtime.ts` 由项目创建/升级维护，`models.generated.ts` 由 pull 刷新；都不要写入凭据或应用业务函数。若 `data.needsProjectUpgrade === true`，回到第 1 步，不要手工覆盖入口。
-7. 一个 AppCode 对应多个 profile 时，所有拉取与别名写操作都用 `--app <profile>`；不要使用有歧义的 `--appcode`。AppCode 相同不会自动归并，只有显式相同的 `apiGroup` 才表示共享业务 API。
+1. 新项目由 `rabetbase project create` 提供稳定入口；存量工程按[比对最新模板](../references/rabetbase-project-upgrade.md)采用所需变化，保留业务代码和本工程配置。
+2. 执行 `rabetbase api pull --format compress`（需要人类可读缩进时用 `--format json`），刷新远端 Dataset 事实。不要自动添加 `--force`；它在注册表模式只用于明确接受空结果。
+3. 直接单应用结果读取 `data.models`；项目应用清单结果逐项读取 `data.apps[].models`，并检查每项的 `modelProfile`、`files` 和 `needsProjectUpgrade`。不要手写或猜测 `datasetCode`。
+4. 检查 `models.generated.ts`、`model-runtime.ts`、`api.ts` / `client.ts`，验证最终 Runtime Domain 能选中目标 profile。若 `needsProjectUpgrade === true`，对照参考工程补齐稳定入口，再重新拉取；不要覆盖业务定制。
+5. `model-runtime.ts` 是稳定入口，`models.generated.ts` 由 pull 刷新；都不要写入凭据或应用业务函数。
+6. 一个 AppCode 对应多个 profile 时，所有拉取与别名写操作都用 `--app <profile>`；不要使用有歧义的 `--appcode`。AppCode 相同不会自动归并，只有显式相同的 `apiGroup` 才表示共享业务 API。
 
 ## 权威结构
 
@@ -87,7 +74,8 @@ export const LOVRABET_MODEL_REGISTRY = {
 } as const;
 ```
 
-- 以平台稳定 `alias` 作为跨 profile 的模型归并键，`tableName` 作为一致性校验；同 alias 指向不同表或同表出现不同 alias 时停止写入。
+- 当前 profile 内按 `datasetCode` 跟踪模型身份并沿用服务端 alias；拉取后检查发生变化的 alias 在业务代码中的引用。同一 profile 的同一 alias 不得指向不同数据集。
+- 显式同组的 profile 按相同 alias 对齐，并校验 `tableName` 一致；相同表名本身不是唯一身份，不据此合并不同库的数据集。
 - 默认 profile 提供公共 `alias` / `name`；其他 profile 的同表展示名不同不会制造第二份模型。
 - 所有当前 profile 都存在且 Dataset 代码相同时只写单数 `datasetCode`。
 - 某 profile 独有的表只包含自己的 `datasetCodes` key；运行时不会把它提供给其他 profile。
@@ -96,19 +84,19 @@ export const LOVRABET_MODEL_REGISTRY = {
 
 ### model-runtime.ts（通用选择器）
 
-该文件根据平台注入的 Runtime Domain 选择唯一 profile；本地构建读取项目根目录的 `rabetbase.domain-routing.json`。零匹配或多匹配都直接报错，不回退 `defaultProfile`。它只将所选 profile 物化为 SDK 的 `{ appCode, models }`，不会创建多节点 client，不放业务函数，也不硬编码具体 Dataset。
+该文件根据平台注入的 Runtime Domain 选择唯一 profile；新 Vite 模板在启动／构建时从 `.rabetbase.json` 提取公开 Runtime，通过 `src/api/public-domains.ts` 提供给选择器。零匹配或多匹配都直接报错，不回退 `defaultProfile`。它只将所选 profile 物化为 SDK 的 `{ appCode, models }`，不会创建多节点 client，不放业务函数，也不硬编码具体 Dataset。
 
 ### api.ts
 
 ```typescript
 import { registerModels, CONFIG_NAMES } from "@lovrabet/sdk";
-import projectRouting from "../../rabetbase.domain-routing.json";
+import { LOVRABET_RUNTIME_DOMAIN as projectRuntimeDomain } from "./public-domains";
 import { LOVRABET_MODEL_REGISTRY } from "./models.generated";
 import { resolveActiveModelConfig } from "./model-runtime";
 
 const activeModelConfig = resolveActiveModelConfig(
   LOVRABET_MODEL_REGISTRY,
-  projectRouting.domains.runtime,
+  projectRuntimeDomain,
 );
 
 export const LOVRABET_PROFILE_NAME = activeModelConfig.profileName;
@@ -129,46 +117,31 @@ registerModels(LOVRABET_MODELS_CONFIG, CONFIG_NAMES.DEFAULT);
 ```typescript
 import { createClient, CONFIG_NAMES } from "@lovrabet/sdk";
 import { LOVRABET_RUNTIME_DOMAIN } from "./api";
-import { LOVRABET_SDK_CONFIG } from "./sdk-config";
 
 export const lovrabetClient = createClient({
   apiConfigName: CONFIG_NAMES.DEFAULT,
-  ...LOVRABET_SDK_CONFIG,
   runtimeDomain: LOVRABET_RUNTIME_DOMAIN,
 });
 ```
 
-- 浏览器子应用默认登录态 Cookie：省略 `authMode`，**不要**在此文件写入 `accessKey` / `token`。
-- `runtimeDomain` 放在 spread 之后，确保运行时选中的 profile 是最终路由事实。
+- 浏览器子应用由浏览器携带登录会话，生成的客户端配置只包含模型和路由。
+- `runtimeDomain` 直接使用模型入口解析出的 Runtime 地址，不再经过空配置对象。
 
 ### sdk-config.ts（路由，无凭证）
 
-该文件仍由 CLI 刷新并保持浏览器安全。注册表模式的最终 Runtime Domain 来自 `api.ts`，项目的完整公开 Domain 与资源策略由 `rabetbase project domain-routing-sync` 写入 `rabetbase.domain-routing.json`。
+仅旧式入口仍刷新此路由文件。注册表模式的最终 Runtime Domain 来自 `api.ts`，不生成空的 `sdk-config.ts`，已有文件保持不变。新模板的服务配置只维护 `.rabetbase.json`，不额外生成路由 JSON。
 
 ## apiGroup、目录隔离与旧式兼容
 
-CLI 仍能读取已有 `[name-]api.ts` 中的 `models`，页面与 BFF 的 `--alias` 不会立即失效。迁移时：
+CLI 仍能读取已有 `[name-]api.ts` 中的 `models`，页面与 BFF 的 `--alias` 不会立即失效。需要更新源码结构时，按[比对最新模板](../references/rabetbase-project-upgrade.md)处理；保留业务 helper，不将其写入生成事实。旧入口仅在确认无引用后删除，CLI 不自动删除用户文件。
 
-- 先执行 `project upgrade --dry-run`，审阅标准生成文件与业务定制文件的分类。
-- 有本地定制时，将业务 helper 移到独立业务模块；不要放进 `models.generated.ts` 或 `model-runtime.ts`。
-- 正式执行 `project upgrade --yes`；标准旧入口先备份再替换，定制入口只生成候选文件。
-- 执行 `api pull --format compress` 刷新远端事实；业务 import 继续指向 `src/api/api.ts` / `client.ts`。
-- 旧的 `[name-]api.ts` / `[name-]client.ts` 可在确认无引用后再删除；CLI 不自动删除用户文件。
-
-`apiGroup` 是显式 join key：同组 profile 的 AppCode 可以相同或不同，但必须使用同一规范化 `apiDir`；同一 `apiDir` 也只能承载一个显式组。`./src/api`、`src/api`、`src/api/` 会视为同一目录。第二套业务使用独立目录，例如 `src/api/finance`，目录内仍是无前缀的 `api.ts` / `client.ts`。同一目录下多个未配置 `apiGroup` 的历史 profile 继续使用 `[name-]api.ts` / `[name-]client.ts`，不会被静默归并。
+在项目根目录的 `.rabetbase-api.json` 中设置 `apps.<name>.apiGroup` 和 `apps.<name>.apiDir`。其中 `apiGroup` 是显式 join key：同组 profile 的 AppCode 可以相同或不同，但必须使用同一规范化 `apiDir`；同一 `apiDir` 也只能承载一个显式组。`./src/api`、`src/api`、`src/api/` 会视为同一目录。第二套业务使用独立目录，例如 `src/api/finance`，目录内仍是无前缀的 `api.ts` / `client.ts`。同一目录下多个未配置 `apiGroup` 的历史 profile 继续使用 `[name-]api.ts` / `[name-]client.ts`，不会被静默归并。
 
 ## 认证（不要写进浏览器 client.ts）
 
-浏览器子应用走 Cookie，本指南的默认 `client.ts` 不声明 `authMode`。
+浏览器子应用可直接复用生成的 `lovrabetClient`。
 
-仅当用户明确要求**服务端**文件时才使用密钥，且必须显式 `authMode`：
-
-- 仅 `accessKey` → `authMode: "client-ak"`，且只放服务端
-- `accessKey`（+ 可选 `secretKey`）签名，或预计算 `token` + 配对 `timestamp` → `authMode: "openapi"`
-- 预计算 token 必须同时提供 `timestamp`，否则首次请求报 `timestamp is required`
-- OpenAPI 凭据通过 `X-Token` / `X-Time-Stamp` 传递，不是 `Authorization: Bearer`
-
-服务端写法详见 [`typescript-sdk.md`](typescript-sdk.md)。
+服务端客户端从服务端环境读取用户 AK，通过 `accessKey` 传入客户端。示例见 [TypeScript SDK 指南](typescript-sdk.md)。
 
 ## 禁止
 
@@ -176,7 +149,6 @@ CLI 仍能读取已有 `[name-]api.ts` 中的 `models`，页面与 BFF 的 `--al
 - 把 `filter()` 返回值当数组：必须 `result.tableData`
 - `result.total`：总数是 `result.paging.totalCount`
 - `client.models.dataset_[code]`：动态访问用 `client.models[\`dataset_${code}\`]`
-- 传了 `accessKey` / `token` 却省略 `authMode`
 - 把 Cookie / AccessKey 写进 `sdk-config.ts` 或浏览器 `client.ts`
 - 在已有正确 `createClient` 形态上改成另一种参数风格
 
@@ -190,11 +162,12 @@ CLI 仍能读取已有 `[name-]api.ts` 中的 `models`，页面与 BFF 的 `--al
 | `modelProfile` | 本次刷新的 profile；旧式输出可省略 |
 | `models[]` | `datasetCode` / `tableName` / `name` / `alias` |
 | `sdkRouting` | `{ runtimeDomain?: string }` |
-| `files.api` / `files.client` / `files.sdkConfig` | 稳定入口与 SDK 路由的路径及动作 |
+| `files.api` / `files.client` | 稳定入口的路径及动作 |
+| `files.sdkConfig` / `sdkConfigPath` | 仅生成旧式 SDK 路由文件时返回 |
 | `files.modelRegistry` / `files.modelRuntime` | 注册表模式的模型事实与通用选择器路径及动作 |
 | `needsAgentMerge` | 兼容字段；旧式或自定义入口尚未接入注册表时为 `true` |
 | `needsProjectUpgrade` | 注册表事实已刷新，但稳定源码入口缺失或仍为旧结构时为 `true` |
-| `apiFilePath` / `clientFilePath` / `sdkConfigPath` | 稳定入口与 SDK 路由路径 |
+| `apiFilePath` / `clientFilePath` | 稳定入口路径 |
 | `modelRegistryPath` / `modelRuntimePath` | 注册表模式下的生成文件路径 |
 | `modelCount` / `datasetCount` | 模型数量 |
 

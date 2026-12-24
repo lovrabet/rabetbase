@@ -37,6 +37,7 @@ rabetbase menu delete --plan ./menu-tree-delete.plan.json --yes --format compres
 - expect 条件不一致时返回 `menu_state_drift`，不写入。
 - dry-run 必须同时提供 `--id` 和 `--plan-out`；正式执行以 `--plan` 为唯一目标来源，不再接受 ID、`--recursive` 或 expect 条件。
 - 计划创建后 30 分钟过期，并绑定 `appCode`、`snapshotHash`、完整目标集合和删除顺序；时间字段异常、计划不完整、顺序被修改或任一事实漂移时拒绝写入。
+- 删除绑定页面的菜单会触发平台页面级联；被级联删除的低代码（FTP）页面不在 `page restore` 支持范围，删除后无法通过 CLI 恢复。
 - dry-run 的 `cascade.pages` 只列出菜单直接绑定的 pageId；平台可能按既有规则继续处理关联 Page/PageSchema，不要把该列表解释为服务端全部级联影响。
 - dry-run 的 `plannedActions` 必须只有一个批量删除动作，`body.idList` 与叶子优先的 `deleteOrder` 完全一致。
 - 正式执行只消费计划一次；批量请求不提供整体事务，错误时可能已有部分 ID 被删除。
