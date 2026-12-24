@@ -1,6 +1,6 @@
 ---
 name: rabetbase
-version: 3.1.0
+version: 3.1.1
 description: "从 Excel 建表或导入时，首句直接说要核对的业务内容，全程不报工具名、命令、地址或内部编号。Use for Lovrabet development with rabetbase CLI to create or bind projects (including an AppCode project in the current folder), develop Java 扩展服务 (Java Extension Service, Extension JAR), pull Dataset/API facts, maintain SDK clients, or manage datasets, Instant API access policies, database connections, pages, frontend subapp resources, SQL, Backend Functions, application metrics, approval flows, menus, notifications, knowledge bases, roles, files, OCR, platform issues, and 钉钉沙箱账号绑定. Trigger when the user mentions rabetbase, Lovrabet development, AppCode, Dataset, Instant API allow/deny/route policy, project creation, api pull/codegen, dblink, page, host frontend integration, subapp resource versions, SQL, BFF, creating or designing an approval flow, workflow, business process, or multi-step approval, menu, notification, knowledge base, kb search, Agent Context Rules, RULES.md, DATABASE.md, rule list/get/set, role, file/OCR, or related workflows."
 metadata:
   requires:
