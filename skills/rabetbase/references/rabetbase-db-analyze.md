@@ -118,7 +118,7 @@ CLI 不通过固定格式或正则把 `errorMsg` 转换成机器协议；`data.s
 
 ## 输出链接
 
-`analyze-start` 和 `analyze-status` 在配置或 `--appcode` 能提供 appcode 时，会返回：
+当 CLI 能解析目标应用和工作台地址时，直接使用 `analyze-start` 或 `analyze-status` 返回的链接。
 
 | 字段 | 用途 |
 |------|------|
@@ -126,15 +126,6 @@ CLI 不通过固定格式或正则把 `errorMsg` 转换成机器协议；`data.s
 | `data.links.databasePage` | 引导用户打开数据库连接页 |
 
 当 `analyze-status` 返回 `SUCCESS` 或 `PARTIAL_SUCCESS` 时，将 `data.links.erPage` 返回给用户确认 ER 关系与数据集同步结果。若缺少链接，核实原任务上下文后再按需查询同一任务。仍无法获取时，报告已查到的状态和链接缺失情况。
-
-链接会按当前环境生成：
-
-```text
-daily      https://app.daily.lovrabet.com/web-app/app/<appCode>/data/er?dbId=<id>
-daily      https://app.daily.lovrabet.com/web-app/app/<appCode>/data/database
-production https://app.lovrabet.com/app/<appCode>/data/er?dbId=<id>
-production https://app.lovrabet.com/app/<appCode>/data/database
-```
 
 ## 参考
 

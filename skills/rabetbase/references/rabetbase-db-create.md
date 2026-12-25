@@ -40,12 +40,7 @@ rabetbase db create \
 
 ## 输出链接
 
-`data.links.databasePage` 会按当前环境生成：
-
-```text
-daily      https://app.daily.lovrabet.com/web-app/app/<appCode>/data/database
-production https://app.lovrabet.com/app/<appCode>/data/database
-```
+创建成功后，使用 `data.links.databasePage` 打开当前应用的数据库连接页。若未返回链接，保留创建结果并检查 `data.warnings`，不要重新创建连接。
 
 ## 校验
 

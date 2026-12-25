@@ -47,11 +47,11 @@ export const LOVRABET_MODEL_REGISTRY = {
   profiles: {
     "oa-cn": {
       appCode: "app-xxxxxxxx",
-      runtimeDomain: "https://runtime.lovrabet.com",
+      runtimeDomain: "https://app.lovrabet.com/api/runtime",
     },
     "oa-id": {
       appCode: "app-xxxxxxxx",
-      runtimeDomain: "https://runtime.lovrabet.id",
+      runtimeDomain: "https://runtime.lovrabet.id/api/runtime",
     },
   },
   models: [
