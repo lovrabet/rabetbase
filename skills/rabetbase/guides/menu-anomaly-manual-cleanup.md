@@ -13,7 +13,7 @@
 
 ## 平台入口
 
-对自定义页面，优先使用 `rabetbase page custom-list` 返回的 `pageUrl`。下文的 `<appBaseUrl>` 表示当前环境中该应用的工作台地址，其域名来自官方地区路由或企业部署清单。缺少页面地址时，可继续按菜单 ID 完成审计。
+对自定义页面，优先使用 `rabetbase page custom-list` 返回的 `pageUrl`。下文的 `<appBaseUrl>` 表示当前生效配置下该应用的工作台地址。缺少页面地址时，可继续按菜单 ID 完成审计。
 
 总入口：
 

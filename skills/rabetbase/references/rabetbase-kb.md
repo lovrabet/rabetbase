@@ -2,9 +2,7 @@
 
 管理开发者侧当前解析应用下的 `company` 知识库，并检索当前应用可访问的公司与公共知识。所有命令都通过标准工作区、`--app <name>` 或 `--appcode <code>` 解析目标应用。
 
-企业知识库管理与搜索优先使用显式配置的 `kbServiceDomain`，省略时使用当前地区和环境的知识库地址，使用当前用户 AccessKey（X-User-AK）。管理使用可信 HTTPS 基址，允许包含部署路径前缀（如 `/api/knowledge-base`），SDK 只追加 `/company/*`、`/company/rules/*` 与 `/search` 等相对路径；单次命令的预读、写入、回读固定同一地址。`--kb-service-url` 只覆盖本次搜索且不落盘，不改变管理地址。`rule` 同样使用 `kbServiceDomain`。
-
-中国大陆和 Global 分别提供 production 与 daily 知识库地址。印尼使用同一套 production 地址。
+企业知识库管理与搜索优先使用显式配置的 `kbServiceDomain`，省略时按当前生效的 `baseDomain + apiMap.knowledgeBase`（默认 `https://{baseDomain}/api/knowledge-base`，缺省 `baseDomain` 为 `app.lovrabet.com`）展开，使用当前用户 AccessKey（X-User-AK）。管理使用可信 HTTPS 基址，允许包含自定义挂载路径前缀（如 `/api/knowledge-base`），请求自动定位到 `/company/*`、`/company/rules/*` 与 `/search`；单次命令的预读、写入、回读固定同一地址。`--kb-service-url` 只覆盖本次搜索且不落盘，不改变管理地址。`rule` 同样使用 `kbServiceDomain`。
 
 > 边界：`lovrabet kb` 使用运行态 AK/当前应用/当前用户，面向个人知识库和可见知识搜索；`rabetbase kb` 使用当前研发应用的用户 AK，面向公司知识库管理以及公司/公共知识检索。不要用其中一个替代另一个。
 

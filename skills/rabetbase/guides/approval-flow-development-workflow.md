@@ -191,7 +191,7 @@ rabetbase flow update --id <flow-id> --file .rabetbase/flows/purchase.json --exp
 # 已发布定义更新后，需要再按新建路径的 publish/detail 步骤发布和核验
 ```
 
-`flow create` 和 `flow publish` 成功后都会返回当前环境对应的 `data.flowUrl`，并在成功消息中附上同一地址。Agent 应直接使用该字段交付可打开的设计态流程页面，不自行猜测域名或路径；地址由当前生效的连接配置决定。
+`flow create` 和 `flow publish` 成功后都会返回当前生效配置对应的 `data.flowUrl`，并在成功消息中附上同一地址。Agent 应直接使用该字段交付可打开的设计态流程页面，不自行猜测域名或路径；地址由当前生效的连接配置决定。
 
 不要根据本地文件中的遗留 `id` 或 `appCode` 决定提交目标。流程 ID 来自命令参数，应用编码来自当前工作区或显式 CLI app 选择。
 

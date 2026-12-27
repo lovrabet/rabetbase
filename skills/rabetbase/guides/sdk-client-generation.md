@@ -49,9 +49,9 @@ export const LOVRABET_MODEL_REGISTRY = {
       appCode: "app-xxxxxxxx",
       runtimeDomain: "https://app.lovrabet.com/api/runtime",
     },
-    "oa-id": {
+    "oa-global": {
       appCode: "app-xxxxxxxx",
-      runtimeDomain: "https://runtime.lovrabet.id/api/runtime",
+      runtimeDomain: "https://app.lovrabet.ai/api/runtime",
     },
   },
   models: [
@@ -67,7 +67,7 @@ export const LOVRABET_MODEL_REGISTRY = {
       name: "Orders",
       datasetCodes: {
         "oa-cn": "cn-dataset-code",
-        "oa-id": "id-dataset-code",
+        "oa-global": "global-dataset-code",
       },
     },
   ],

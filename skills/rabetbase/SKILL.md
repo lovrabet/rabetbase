@@ -1,6 +1,6 @@
 ---
 name: rabetbase
-version: 3.1.2
+version: 3.1.3
 description: "从 Excel 建表或导入时，首句直接说要核对的业务内容，全程不报工具名、命令、地址或内部编号。Use for Lovrabet development with rabetbase CLI to create or bind projects (including an AppCode project in the current folder), develop Java 扩展服务 (Java Extension Service, Extension JAR), pull Dataset/API facts, maintain SDK clients, or manage datasets, Instant API access policies, database connections, pages, frontend subapp resources, SQL, Backend Functions, application metrics, approval flows, menus, notifications, knowledge bases, roles, files, OCR, platform issues, and 钉钉沙箱账号绑定. Trigger when the user mentions rabetbase, Lovrabet development, AppCode, Dataset, Instant API allow/deny/route policy, project creation, api pull/codegen, dblink, page, host frontend integration, subapp resource versions, SQL, BFF, creating or designing an approval flow, workflow, business process, or multi-step approval, menu, notification, knowledge base, kb search, Agent Context Rules, RULES.md, DATABASE.md, rule list/get/set, role, file/OCR, or related workflows."
 metadata:
   requires:
@@ -28,11 +28,11 @@ Agent 负责把已授权的目标推进到可验证的结果：主动获取事�
 
 ## 前置条件
 
-1. **连接配置与认证分离**：业务命令直接使用当前项目和所选应用的有效配置。例如 `dataset design-start`、`dataset design-status` 自动使用 Studio 基址。仅在需要初始化或更改连接配置时执行 `rabetbase config init`。默认地址由地区和环境决定；已有服务地址清单时用 `--domain-config <file>` 一次导入 `lovrabet-routing/v1` 清单。`config init` 默认重建当前项目节点/Domain 配置，显式 `--global` 时写全局；保留用户 AK、风险上限和应用绑定，连接、页面与 CDN 地址统一写入同作用域的 `.rabetbase.json`。命令成功且仅有旧配置迁移或无关配置警告时，可继续已授权任务，不把迁移追加为前置条件；命令因连接配置失败时，按实际错误处理，详见[旧连接配置的一次性迁移](references/rabetbase-config.md#旧连接配置的一次性迁移)。`project create` 只读复制父配置到新子工程，无需迁移父文件。用 `rabetbase auth info` 只读核验当前身份。首次登录由用户在终端执行 `rabetbase auth login`，在项目外保存时显式加 `--global`。仅配置 Cookie 的项目须补配 AK。子应用页面使用浏览器 Cookie
+1. **连接配置与认证分离**：业务命令直接使用当前项目和所选应用的有效配置。例如 `dataset design-start`、`dataset design-status` 自动使用 Studio 基址。仅在需要初始化或切换部署网关时执行 `rabetbase config init`。默认部署网关为 `app.lovrabet.com`，可通过 `rabetbase config init --base-domain <host>` 重建该作用域的网关配置（默认当前项目，显式 `--global` 时写全局），按服务细粒度覆盖（`apiMap`、8 个显式服务 Domain、`cdn`）使用 `rabetbase config set`。`config init` 保留用户 AK、风险上限和应用绑定，连接与 CDN 地址统一写入同作用域的 `.rabetbase.json`。连接失败时用 `rabetbase doctor` 核对当前服务地址。用 `rabetbase auth info` 只读核验当前身份。首次登录由用户在终端执行 `rabetbase auth login`，在项目外保存时显式加 `--global`。仅配置 Cookie 的项目须补配 AK。子应用页面使用浏览器 Cookie
 2. **AppCode**：确保 `.rabetbase.json` 中设置了 `apps`（单应用自动选中；多应用再配 `defaultApp`），或兼容读取的顶层 `appcode`，或通过 `--appcode <code>` / `--app <name>` 传入。`.lovrabet.json` 属于 Lovrabet 运行态 CLI；Rabetbase 不读取也不修改它，两份配置可在同一项目共存
-3. **配置文件**：`rabetbase config init` 默认写当前项目 `.rabetbase.json`，显式 `--global` 时写 `~/.rabetbase.json`；通过参数或交互选择的节点会写入对应作用域，包括 `cn`。只传地区会清理旧 Domain，只传 Domain 会清理旧地区。可选择地区、指定服务地址或按服务覆盖地区默认值。各服务先取生效配置中的显式地址，缺省时使用生效地区和环境的默认地址。初始化时一并提供该作用域中要保留的服务地址，在目标项目运行 `rabetbase doctor` 核对生效基址。完整字段说明见 [`.rabetbase.json` 配置参考](references/rabetbase-config.md)。当前目录应用绑定使用下方 `workspace init`
+3. **配置文件**：`rabetbase config init` 默认写当前项目 `.rabetbase.json`，显式 `--global` 时写 `~/.rabetbase.json`；可交互选择官方部署网关或指定 `--base-domain <host>`，按服务覆盖 `apiMap` / 显式 Domain / `cdn` 使用 `rabetbase config set`。各服务按 `显式 Domain > baseDomain + apiMap > baseDomain + 默认服务路径 > 默认值（app.lovrabet.com）` 展开 8 个服务地址；当项目切换为与全局不同的 `baseDomain` 时，会隔离全局层的部署地址、`apiMap`、`cdn`、`accessKey` 与 `apps`；未切换 `baseDomain` 时单字段覆盖仅影响该字段，全局 `accessKey` 仅在 7 个 API 服务 origin 完全一致时继承。若配置文件中已保存 `accessKey`，修改部署 API 地址前须先执行 `rabetbase auth logout` 或 `rabetbase config delete accessKey`。在目标项目运行 `rabetbase doctor` 核对生效基址。完整字段说明见 [`.rabetbase.json` 配置参考](references/rabetbase-config.md)。当前目录应用绑定使用下方 `workspace init`
 4. **工作目录应用绑定**：当前目录要固定使用某个应用时，使用 `rabetbase workspace init --appcode <code>` 或 `rabetbase workspace use --app <name>`（选型见「app vs workspace 职责边界」）
-5. **多应用场景**：一个项目有多个应用时，先 `rabetbase workspace add <name> --appcode … [--region cn|id|global]` 登记各应用；profile 的 `region` 高于顶层国家/地区回退值。再用 `--app <name>` 临时切换，或 `workspace use --app <name>` 修改当前工作目录默认应用
+5. **多应用场景**：同一部署下的多个应用，先 `rabetbase workspace add <name> --appcode …` 登记各应用（共用顶层 `baseDomain` / 服务地址与 `accessKey`，`apps.<name>` 仅保存 `appcode` 和可选 `riskLevel`）；再用 `--app <name>` 临时切换，或 `workspace use --app <name>` 修改当前工作目录默认应用。不同部署站点或租户请在不同项目目录中配置各自的顶层 `baseDomain` 与 `accessKey`
 6. **平台发现**：当你不知道当前登录账号能访问哪些应用时，先 `rabetbase app list --remote`；它查询平台目录，不修改本地配置
 7. **本地配置视图**：当你要确认当前项目或全局已经登记了哪些应用、默认应用是谁时，用 `rabetbase app list`。`rabetbase app` 本身只显示帮助，不等价于 `app list`
 8. **应用协作者查询**：用 `rabetbase app members-list --appcode <code>` 查看应用的研发协作者及角色归属。
@@ -200,11 +200,11 @@ Agent 负责把已授权的目标推进到可验证的结果：主动获取事�
 
 ## 配置作用域原则（`--global`）
 
-- **写操作默认当前项目**（包括 `config init`、`workspace add`、`config set`、`project create` 等），除非用户**显式**传 `--global`。
+- **写操作默认当前项目**（`config init`、`config set`、`auth login`、`auth logout` 等在显式传 `--global` 时写全局；`workspace init/use/add/remove` 与 `project create` 仅操作当前项目）。
 - **不要**在用户未要求时给命令加 `--global`** — 默认行为已是「项目优先」；只有用户明确要改全局配置或不在项目内且意图写全局时才使用。
 - **`config set`**：在**没有**项目配置文件（当前目录未解析到 `.rabetbase.json`）且**未**传 `--global` 时，CLI **拒绝执行**并提示使用 `--global` 或先 `rabetbase workspace init --appcode <code>`，**不会**静默写入全局。
-- **[`project create`](references/rabetbase-project-create.md)** 将所选服务地址、地区和风险上限写入新项目的 `.rabetbase.json`，继承父工程本地 AK（所选应用优先，其次工程顶层）。不复制环境变量、全局 AK、全局 `apps` / `defaultApp`，不改父工程。只在建项时生成初始配置。后续变更节点或环境，按工程 `AGENTS.md` 手动更新或另建工程。CLI 配置命令不会同步前端模型或 Java 调试文件。
-- **`api pull` / `api list`**：默认仅针对**项目** `apps`；需要合并全局已登记应用时加 `--global`。多应用遍历会在每个请求前应用该 profile 的有效 `region`。一个 AppCode 匹配多个 profile 时必须用 `--app <profile>` 消除歧义；只有在项目 `.rabetbase-api.json` 中显式指定相同 `apiGroup` 且使用同一生成目录的 profile 才共享生成注册表（见各命令 reference）。
+- **[`project create`](references/rabetbase-project-create.md)** 将所选 `baseDomain`、服务地址和风险上限写入新项目的 `.rabetbase.json`，继承父工程顶层本地 AK。不复制环境变量、全局 AK、全局 `apps` / `defaultApp`，不改父工程。只在建项时生成初始配置。后续变更部署地址，按工程 `AGENTS.md` 手动更新或另建工程。CLI 配置命令不会同步前端模型或 Java 调试文件。
+- **`api pull` / `api list`**：默认仅针对**项目** `apps`；同一部署下需要合并全局已登记应用时加 `--global`。多应用遍历会在每个请求前应用对应作用域的有效 `baseDomain`、`apiMap` 与服务地址。一个 AppCode 匹配多个 profile 时必须用 `--app <profile>` 消除歧义；只有在项目 `.rabetbase-api.json` 中显式指定相同 `apiGroup` 且使用同一生成目录的 profile 才共享生成注册表（见各命令 reference）。
 - **多 profile SDK 的运行边界**：共享注册表只解决“同一份业务代码分别运行在不同节点，并按当前 Runtime Domain 选择唯一 profile”；它不是跨节点网关，也不允许浏览器 client 在一次运行中同时读取多个节点。业务代码只使用 alias，不硬编码或跨 profile 取 `datasetCode`。确需跨节点聚合时，交给可信服务端或 Backend Function 编排；完整约束见 [`sdk-client-generation.md`](guides/sdk-client-generation.md) 与 [`typescript-sdk.md`](guides/typescript-sdk.md)。
 - **`app list`**：默认展示**合并**后的全量；`--global` 仅全局、`--project` 仅项目（见 [`rabetbase app list`](references/rabetbase-app-list.md)）。
 
@@ -214,24 +214,24 @@ Agent 负责把已授权的目标推进到可验证的结果：主动获取事�
 
 - **`app` = 应用的客观事实查询**：回答「我有/能访问哪些 app」和「某应用有哪些人员及角色归属」，与在哪写代码无关。**只读**，不承载增删。
   - `app list`（本地登记视图）/ `app list --remote`（平台可访问目录）/ [`app members-list`](references/rabetbase-app-members-list.md)（应用人员）。
-- **`workspace` = 配置当前工作环境用哪些 app**：一切「改我的配置」的写操作都在这里。
+- **`workspace` = 配置当前项目工作空间用哪些 app**：一切「改当前项目应用绑定」的写操作都在这里。
   - `workspace init`（首次绑定当前目录）/ `workspace use --app <name>`（切换当前目录默认应用）。
-  - `workspace add <name> --appcode <code>`（登记应用 profile）/ `workspace remove <name>`（移除本地 profile）。
-  - 默认写当前项目 `.rabetbase.json`；`--global` 写全局（全局视作一个大工作空间）。`init`/`use` 不从全局复制 cookie/accessKey。
+  - `workspace add <name> --appcode <code>`（在当前项目登记应用 profile）/ `workspace remove <name>`（从当前项目移除应用 profile）。
+  - 所有 `workspace` 子命令均仅写当前项目 `.rabetbase.json`，不支持 `--global`；`init`/`use` 不从全局复制 cookie/accessKey。
 
 **三入口选型（不要混用）**：
 
 | 场景 | 命令 |
 |------|------|
-| 首次安装后设置全局节点（以印尼为例） | `rabetbase config init --global --region id` |
+| 首次安装后设置全局部署网关（以海外站为例） | `rabetbase config init --global --base-domain app.lovrabet.ai` |
 | 当前目录还没绑定 app | `rabetbase workspace init --appcode <code>`（单应用不写 `defaultApp`） |
-| 目录已有配置，只再登记一个 profile | `rabetbase workspace add <name> --appcode <code>`（从单应用变为多应用时保留原应用为默认；`--global` 写全局） |
+| 目录已有配置，只再登记一个 profile | `rabetbase workspace add <name> --appcode <code>`（从单应用变为多应用时保留原应用为默认） |
 | 切换当前目录默认应用 | `rabetbase workspace use --app <name>` |
 
 **入口判断**：
 - 「看有哪些 app / 平台上能访问哪些」→ `app list`（`--remote` 查平台）。
 - 「看某应用有哪些人员及其角色」→ `app members-list --appcode <code>`。
-- 「登记/删除应用 profile」→ `workspace add` / `workspace remove`（要动全局清单时加 `--global`）。
+- 「在当前项目登记/移除应用 profile」→ `workspace add` / `workspace remove`。
 - 「让当前目录用某应用 / 切换默认应用」→ `workspace init` / `workspace use`。
 
 ## Agent 禁止行为
@@ -355,7 +355,7 @@ const routes = await client.ext.listRoutes();
 
 | 意图 | 推荐命令 | 备注 |
 |------|---------|------|
-| 初始化连接配置 | [`rabetbase config init`](references/rabetbase-init.md) | 选择地区，按需覆盖服务地址 |
+| 初始化连接配置 | [`rabetbase config init`](references/rabetbase-init.md) | 选择或指定部署网关 `baseDomain`（默认当前项目，显式 `--global` 写全局） |
 | 开发 Java 扩展服务 | [Java 扩展服务](guides/java-extension.md) | 先定位目标应用的扩展模块；新建选型遵循交付形态优先级 |
 | 创建本地源码工程 | [`rabetbase project create`](references/rabetbase-project-create.md) | 在独立目录或当前空目录按需创建前端子应用或 Java 扩展服务 |
 | 采用最新前端子应用模板 | [比对与验证](references/rabetbase-project-upgrade.md) | `project create` 生成参考工程，保留业务代码与配置后合入所需变化；`project upgrade` 可选 |
@@ -454,10 +454,10 @@ const routes = await client.ext.listRoutes();
 | 发现平台可访问应用 | `rabetbase app list --remote` | 查询当前登录账号在平台上的应用目录，不修改本地配置 |
 | 查询应用人员及角色归属 | [`rabetbase app members-list --appcode <code>`](references/rabetbase-app-members-list.md) | 全量只读；按 userId 去重，角色归属聚合到 `roles[]` |
 | 查看 app 服务帮助 | `rabetbase app` | 只显示 `app` 子命令帮助，不等价于 `app list` |
-| 绑定当前目录到应用 | [`rabetbase workspace init --appcode <code>`](references/rabetbase-workspace.md) | 首次绑定；单应用自动选中且不写 `defaultApp`；与只处理国家/地区及 Domain 的 `config init` 不同 |
+| 绑定当前目录到应用 | [`rabetbase workspace init --appcode <code>`](references/rabetbase-workspace.md) | 首次绑定；单应用自动选中且不写 `defaultApp`；与只处理 `baseDomain` 的 `config init` 不同 |
 | 切换当前工作目录默认应用 | [`rabetbase workspace use --app <name>`](references/rabetbase-workspace.md) | 持久修改当前目录 defaultApp |
-| 登记应用 | [`rabetbase workspace add <name> --appcode <code>`](references/rabetbase-workspace.md) | 单应用不写 default；增加第二个应用时保留原应用为默认；`--global` 写全局 |
-| 移除应用 | [`rabetbase workspace remove <name>`](references/rabetbase-workspace.md) | 只移除本地 profile，移除后自动切换 default |
+| 登记应用 | [`rabetbase workspace add <name> --appcode <code>`](references/rabetbase-workspace.md) | 仅写当前项目；单应用不写 default，增加第二个应用时保留原应用为默认 |
+| 移除应用 | [`rabetbase workspace remove <name>`](references/rabetbase-workspace.md) | 仅从当前项目移除 profile，移除后自动切换或省略 default |
 | 临时切换应用执行 | 任何命令加 `--app <name>` 或 `--appcode <code>` | 不修改配置文件 |
 | 查看配置文件格式 | [`.rabetbase.json` 配置参考](references/rabetbase-config.md) | 完整字段、优先级、环境变量 |
 

@@ -17,7 +17,7 @@ rabetbase page custom-detail --id <pageId> --format compress
 
 返回页面详情和当前完整页面文件。`createTime` 和 `updateTime` 以 `YYYY-MM-DD HH:mm:ss` 展示。
 
-CLI 根据当前环境及官方地区路由或企业部署清单生成以下链接。无法生成某个链接时，详情仍可读取，对应的链接字段会省略。
+CLI 根据当前生效配置生成以下链接。无法生成某个链接时，详情仍可读取，对应的链接字段会省略。
 
 - `pageUrl`：查看最新保存内容的页面地址，包含尚未发布的修改
 - `runtimePageUrl`：完整运行态页面地址，主机名由 AppCode 和部署的页面域名组成。该字段存在不代表页面已经发布，是否可绑定到流程必须以 `status` 为 `FORMAL` 为准

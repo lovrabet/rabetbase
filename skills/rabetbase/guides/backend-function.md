@@ -48,7 +48,7 @@
 
 ## 平台配置地址
 
-为 ENDPOINT 或 HOOK 生成源码时，CLI 会根据官方地区路由或企业部署清单，在文件头的 `[平台配置]` 注释中写入工作台或数据集配置链接。缺少页面地址时，生成的文件会省略这行注释。
+为 ENDPOINT 或 HOOK 生成源码时，CLI 会根据当前生效配置，在文件头的 `[平台配置]` 注释中写入工作台或数据集配置链接。缺少页面地址时，生成的文件会省略这行注释。
 
 **平台 URL / OpenAPI `get-driven-data` 与 CLI `data` 的字段对应**（含 `datasetId`、`dbtable`）：见 [`references/rabetbase-dataset-detail.md`](../references/rabetbase-dataset-detail.md)。
 

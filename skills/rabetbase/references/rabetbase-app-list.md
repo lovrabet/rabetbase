@@ -10,7 +10,7 @@
 - **`--project`**：仅列出**项目**文件中的应用（与 `--global` 互斥）。
 - **`--remote`**：列出当前登录账号在平台上可访问的应用（与 `--global` / `--project` 互斥）。
 
-登记应用用 `workspace add`（默认写项目，`--global` 写全局）。当前工作目录默认应用用 `workspace use` 修改。移除应用用 `workspace remove`，落盘规则见 workspace reference。
+登记当前项目应用用 `workspace add`。当前工作目录默认应用用 `workspace use` 修改。移除当前项目应用用 `workspace remove`，落盘规则见 workspace reference。
 
 ## 命令
 
@@ -40,7 +40,7 @@ rabetbase app list --remote
 | `items` | 应用条目数组 |
 | `meta` | **合并视图**：`globalPath`、`projectPath`、`defaultApp`（唯一 app 时为其 alias）、`defaultAppSource`（显式配置来源；隐式单应用为 `null`）。**`--global` / `--project`**：`scope`、`configPath` |
 
-每个 `items[]` 元素除 `name`、`appcode`、`env` 等外，另有：
+每个 `items[]` 元素除 `name`、`appcode`、`hasAccessKey`、`riskLevel` 等外，另有：
 
 | 字段 | 说明 |
 |------|------|
@@ -48,9 +48,7 @@ rabetbase app list --remote
 | `definedIn` | `global` / `project` / `both`（合并视图下；单边视图下为对应侧） |
 | `isDefault` | 是否为当前解析出的默认应用 |
 | `isCurrent` | 是否为当前激活应用（合并视图） |
-| `region` | profile 中显式保存的国家/地区；未配置时为 `null` |
-| `effectiveRegion` | 当前应用最终使用的国家/地区 |
-| `regionSource` | `app` / `project` / `global` / `default`，表示有效值来源 |
+| `baseDomain` | profile 中显式保存的网关纯主机名；未配置时为 `null` |
 
 **jq 示例**（只取命名应用名）：`--format json --jq '.data.items[] | select(.named) | .name'`
 

@@ -22,10 +22,10 @@ rabetbase doctor check
 | Built-in Skill | 目标路径、包版本、Skill 版本、内容状态；不一致时给出 `rabetbase cli-skill install` 修复命令 |
 | Config Files | 全局和项目级配置文件路径 |
 | Config JSON | 分别检测全局/项目配置文件是否为**合法 JSON**；非法时标红并给出解析错误（常见于尾随逗号、注释等，会导致该侧配置在合并时被忽略） |
-| Country/Region Configuration | 检查项目、全局和各 app profile 的 `region`；显式未知值会标明来源与修复位置 |
-| Merged Config | 合并后的所有配置项（appCode / env / accessKey 配置状态 / riskLevel 等） |
-| Apps | 多应用模式下的应用列表及各自显式或继承的 `region` |
-| Connection Endpoints | 生效的 region 与服务基址，包括 `studioDomain`、`runtimeDomain` 和知识库使用的 `kbServiceDomain`；本地回调与证书地址单独列出 |
+| Routing Configuration | 仅当配置中存在非法 `baseDomain`、`apiMap`、服务地址或残留 `region` 键时出现，标明原因与修复建议 |
+| Merged Config | 合并后的所有配置项（appCode / baseDomain / accessKey 配置状态 / riskLevel 等） |
+| Apps | 多应用模式下的应用列表及各自显式配置的 `baseDomain` 与 AK 来源 |
+| Connection Endpoints | 生效的 `baseDomain` 与全部 8 个展开后的服务基址（`userCenterDomain`、`userDomain`、`studioDomain`、`runtimeDomain`、`harnessDomain`、`skillDomain`、`kbServiceDomain`、`businessGraphDomain`） |
 | Auth | 用户 AccessKey 配置及身份验证状态 |
 
 ## 典型场景

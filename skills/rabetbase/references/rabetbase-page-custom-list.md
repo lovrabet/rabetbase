@@ -19,7 +19,7 @@ rabetbase page custom-list --appcode <appCode> --format compress
 
 ## 输出
 
-`data.pages` 是当前应用中可操作的自定义页面列表。CLI 使用官方地区路由或企业部署清单生成页面链接。无法生成某个链接时，仍返回页面记录，并省略对应的链接字段。
+`data.pages` 是当前应用中可操作的自定义页面列表。CLI 根据当前生效配置生成页面链接。无法生成某个链接时，仍返回页面记录，并省略对应的链接字段。
 
 - `label`：页面名称
 - `pageUrl`：查看最新保存内容的页面地址，包含尚未发布的修改

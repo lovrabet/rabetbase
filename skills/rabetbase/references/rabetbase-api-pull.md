@@ -14,7 +14,7 @@ rabetbase api pull --format compress
 rabetbase api pull --output ./src/generated/api/ --format compress
 
 # 确认远端清单确实为空，允许清空当前 profile
-rabetbase api pull --app oa-id --force --yes --format compress
+rabetbase api pull --app oa-global --force --yes --format compress
 
 # 多应用：默认只解析「项目级」apps；与全局合并配置一起拉取时加 --global
 rabetbase api pull --global --format compress
@@ -24,7 +24,7 @@ rabetbase api pull --app order --format compress
 rabetbase api pull --appcode app-order-001 --format compress
 
 # 一个 AppCode 对应多个 profile 时必须按名称选择
-rabetbase api pull --app oa-id --format compress
+rabetbase api pull --app oa-global --format compress
 ```
 
 ## 参数
@@ -43,10 +43,8 @@ rabetbase api pull --app oa-id --format compress
 多应用模式下：
 - **不加 `--app` / `--appcode`**：遍历已配置应用（默认仅 **项目** `.rabetbase.json` 中的 `apps`；若需包含全局里合并进来的应用，加 **`--global`**）
 - **加 `--app <name>`**：仅拉取指定应用
-- **加 `--appcode <code>`**：唯一匹配时使用该 profile 的 `region`、用户 AK 及其独立布局中的目录；同一 AppCode 匹配多个 profile 时拒绝猜测，改用 `--app <name>`
-- 批量请求先检查全部目标是否已配置 AK。每个目标优先使用自己的 AK。项目内的应用依次回退到项目顶层 AK、环境变量、全局顶层 AK。通过 `--global` 加入且仅在全局定义的应用直接回退到环境变量、全局顶层 AK。各应用使用自己的环境和 Studio 路由，显式 `--env` 应用于全部目标。
-
-- 每个应用请求前都会切换到其有效 `region`，不会沿用上一个应用的官方服务地址
+- **加 `--appcode <code>`**：唯一匹配时使用该 profile 对应的独立布局目录与当前作用域的有效凭据和路由（`baseDomain` / `apiMap` / 显式 Domain）；同一 AppCode 匹配多个 profile 时拒绝猜测，改用 `--app <name>`
+- 批量请求先检查全部目标是否已配置 AK。项目内的应用依次读取项目顶层 AK、环境变量、全局顶层 AK（仅当项目未切换到其他部署站点时继承）。同一部署下通过 `--global` 加入且仅在全局定义的应用读取环境变量、全局顶层 AK。各目标使用各自作用域生效的 `baseDomain`、`apiMap` 和 Studio 路由。
 
 ## 配置作用域
 
@@ -64,7 +62,7 @@ rabetbase api pull --app oa-id --format compress
 | `sdk-config.ts` / `<prefix>-sdk-config.ts` | 仅旧式入口刷新必要的最终 Runtime Domain，不含凭证；注册表模式不生成该文件，已有文件保持不变 |
 | `<prefix>-api.ts` / `<prefix>-client.ts` | 同目录未显式分组的历史多应用结构；默认保留，仍可被命令侧别名解析读取 |
 
-注册表模式不使用国家/地区文件名前缀。业务代码始终 import `api.ts` / `client.ts`；页面加载时优先读取平台注入的 Runtime Domain，本地构建使用 Vite 从 `.rabetbase.json` 注入的公开 Runtime，据此物化该 profile 的 SDK `models` 数组。
+注册表模式不使用站点文件名前缀。业务代码始终 import `api.ts` / `client.ts`；页面加载时优先读取平台注入的 Runtime Domain，本地构建使用 Vite 从 `.rabetbase.json` 注入的公开 Runtime，据此物化该 profile 的 SDK `models` 数组。
 
 同一 `apiGroup` + 同一规范化 `apiDir` 才进入同一注册表，组内 AppCode 可以相同或不同。相同 `apiGroup` 分散到不同目录、同一目录出现不同组、或显式分组与未分组混用都会在请求前报错。多个未分组 profile 共用目录时继续使用旧式具名入口；要共享模型必须显式配置同一个 `apiGroup`。
 
@@ -113,7 +111,7 @@ rabetbase api pull --app order --format compress
 rabetbase api pull --output ./src/generated/api/ --format compress
 
 # 仅在确认目标 profile 的远端 Dataset 清单确实为空时
-rabetbase api pull --app oa-id --force --yes --format compress
+rabetbase api pull --app oa-global --force --yes --format compress
 ```
 
 更新已有 TypeScript：见 [`sdk-client-generation.md`](../guides/sdk-client-generation.md)。

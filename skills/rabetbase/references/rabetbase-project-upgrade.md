@@ -15,7 +15,7 @@
 
 - `rabetbase update` 更新 CLI，不升级业务工程源码。
 - `rabetbase project upgrade --dry-run` 是可选辅助：预览 SDK 依赖和 API 源码升级计划。审阅后可执行 `rabetbase project upgrade`；`--yes` 跳过交互确认。标准旧脚手架先备份再替换，业务定制入口保留并生成候选文件；有 `manualMergeRequired` 时仍需比对合入。
-- 只有旧 `.rabetbase-routing.json` 或内嵌 `routing` 阻断配置解析时，按提示先预览 `rabetbase config migrate --dry-run`，再执行 `rabetbase config migrate`。新工程只维护 `.rabetbase.json`。
+- 在目标工程运行 `rabetbase doctor` 核对当前服务地址。
 
 `.lovrabet.json`、`.lovrabet/` 与 Lovrabet Skill 属于 Lovrabet 运行态 CLI。`project upgrade` 不会读取、迁移、改写或删除这些运行态资产。
 
