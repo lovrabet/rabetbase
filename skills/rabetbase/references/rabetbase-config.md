@@ -42,7 +42,7 @@ rabetbase workspace init --appcode <code>
 }
 ```
 
-官方站点与企业独立部署统一使用 `baseDomain + apiMap + 8 个服务 Domain` 模型。`baseDomain` 是网关纯主机名（不含 `https://`、端口或路径，缺省为 `app.lovrabet.com`），可选 `apiMap` 按服务增量覆盖挂载路径前缀（注意业务图谱键为双 `s` 的 `bussinessGraph`，展开对应 `businessGraphDomain`），也可逐项配置完整服务地址。字段级解析优先级为：`显式配置的 Domain > baseDomain + apiMap > baseDomain + 默认服务路径 > 默认值（app.lovrabet.com）`。可用 `rabetbase config list` 或 `rabetbase doctor` 查看内存中展开后的全部 8 个生效地址（展开结果不会写回 `.rabetbase.json`）。示例：
+官方站点与企业独立部署统一使用 `baseDomain + apiMap + 8 个服务 Domain` 模型。`baseDomain` 是网关纯主机名（不含 `https://`、端口或路径，缺省为 `app.lovrabet.com`），可选 `apiMap` 按服务增量覆盖挂载路径前缀（注意业务图谱键为`businessGraph`，展开对应 `businessGraphDomain`），也可逐项配置完整服务地址。字段级解析优先级为：`显式配置的 Domain > baseDomain + apiMap > baseDomain + 默认服务路径 > 默认值（app.lovrabet.com）`。可用 `rabetbase config list` 或 `rabetbase doctor` 查看内存中展开后的全部 8 个生效地址（展开结果不会写回 `.rabetbase.json`）。示例：
 
 ```json
 {
@@ -66,7 +66,7 @@ rabetbase workspace init --appcode <code>
   "harnessDomain": "https://gateway.example.com/api/harness",
   "skillDomain": "https://gateway.example.com/api/skill",
   "kbServiceDomain": "https://gateway.example.com/api/knowledge-base",
-  "businessGraphDomain": "https://gateway.example.com/api/bussiness-graph"
+  "businessGraphDomain": "https://gateway.example.com/api/business-graph"
 }
 ```
 
@@ -113,7 +113,7 @@ rabetbase workspace remove product --yes
 | `accessKey` | string | — | CLI API 请求使用的用户 AccessKey |
 | `riskLevel` | string | `"write"` | 允许执行的最高风险等级。可选值：`read`、`write`、`high-risk-write` |
 | `baseDomain` | string | `"app.lovrabet.com"`（省略） | 网关纯主机名（如 `app.lovrabet.com`、`app.lovrabet.ai`、`app.daily.lovrabet.ai`、`lovrabet.example.com`），不含协议头、端口、路径或尾斜杠；非法值直接报错退出。在项目层设置时会隔离全局层的显式 Domain 与 `apiMap` |
-| `apiMap` | object | 默认服务路径 | 按服务增量覆盖挂载路径前缀，可选键：`auth`、`studio`、`runtime`、`harness`、`skill`、`knowledgeBase`、`bussinessGraph`（双 `s`，映射到 `businessGraphDomain`，值均以 `/` 开头） |
+| `apiMap` | object | 默认服务路径 | 按服务增量覆盖挂载路径前缀，可选键：`auth`、`studio`、`runtime`、`harness`、`skill`、`knowledgeBase`、`businessGraph`（映射到 `businessGraphDomain`，值均以 `/` 开头） |
 | `defaultApp` | string | — | 多应用模式下的默认应用名称；单应用省略 |
 | `apps` | object | — | 多应用配置。key 为应用名，value 为 AppProfile（见下方） |
 | `userCenterDomain` | string | `https://user.{baseDomain}` | 用户中心浏览器页面的 HTTPS origin |
@@ -123,7 +123,7 @@ rabetbase workspace remove product --yes
 | `harnessDomain` | string | `https://{baseDomain}/api/harness` | Harness 服务基址，可带挂载路径 |
 | `skillDomain` | string | `https://{baseDomain}/api/skill` | Skill 服务基址，可带挂载路径 |
 | `kbServiceDomain` | string | `https://{baseDomain}/api/knowledge-base` | KB Service 管理与搜索基址；可用 `--kb-service-url` 单次覆盖搜索 |
-| `businessGraphDomain` | string | `https://{baseDomain}/api/bussiness-graph` | Business Graph 服务基址，可带挂载路径 |
+| `businessGraphDomain` | string | 官方站 `/api/business-graph`，独立部署 `/api/bussiness-graph` | Business Graph 服务基址，可带挂载路径 |
 
 ### AppProfile 字段（`apps.*` 内的每个应用）
 
@@ -320,7 +320,7 @@ rabetbase config set --key runtimeDomain --value https://your-runtime.example.co
 rabetbase config set --key harnessDomain --value https://your-harness.example.com/api/harness --global
 rabetbase config set --key skillDomain --value https://your-skills.example.com/api/skill --global
 rabetbase config set --key kbServiceDomain --value https://your-kb-service.example.com/api/knowledge-base --global
-rabetbase config set --key businessGraphDomain --value https://your-graph.example.com/api/bussiness-graph --global
+rabetbase config set --key businessGraphDomain --value https://your-graph.example.com/api/business-graph --global
 rabetbase config set --key apiMap --value '{"auth":"/gw/api/auth","studio":"/gw/api/studio"}' --global
 ```
 

@@ -41,7 +41,7 @@ rabetbase config init --base-domain lovrabet.customer.example.com
 rabetbase config init --base-domain lovrabet.customer.example.com
 rabetbase config set --key userCenterDomain --value https://user-lovrabet.customer.example.com
 rabetbase config set --key runtimeDomain --value https://gateway.example.com/custom/runtime
-rabetbase config set --key apiMap --value '{"auth":"/gw/api/auth","bussinessGraph":"/gw/api/bussiness-graph"}'
+rabetbase config set --key apiMap --value '{"auth":"/gw/api/auth","businessGraph":"/gw/api/business-graph"}'
 ```
 
 - 完整字段说明与 `cdn` 配置格式见 [`.rabetbase.json` 配置参考](rabetbase-config.md)。
